@@ -1,0 +1,16 @@
+{
+  "id": "finance-approvals",
+  "name": "Finance approvals",
+  "labels": {
+    "process": "process",
+    "case": "invoice",
+    "actor": "clerk",
+    "customer": "supplier",
+    "handoff": "routing"
+  },
+  "roles": [
+    "AP Clerk",
+    "Controller",
+    "Procurement Lead"
+  ]
+}

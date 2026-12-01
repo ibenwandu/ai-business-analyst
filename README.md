@@ -1,0 +1,57 @@
+# AI Business Analyst
+
+**Turn how work actually happens into one signed, version-controlled, AI-ready record.**
+
+Most organizations want to become AI-ready, but the process knowledge they need is undocumented, scattered across files, or living in the heads of long-serving subject-matter experts. Ask three SMEs about the same process and you often get three different accounts.
+
+This tool runs a structured method to fix that:
+
+1. interview each SME separately
+2. capture claims with source and evidence
+3. build one draft that separates agreement, variant, stale account and genuine disagreement
+4. run an anonymous review round
+5. let the process owner decide and sign version 1.0
+6. export a process guide, decision table, exception list and machine-readable process JSON
+
+The contradiction handling is a mechanism. **The deliverable is the signed artefact.**
+
+## Industry-agnostic by design
+
+The core schema is generic: process, trigger, actor/role, step, decision, exception, handoff, system, input/output, timing, variant, evidence, artefact. Industry packs only change terminology, roles and sample templates.
+
+The demo ships with two unrelated processes:
+
+- **Service request to close-out** — service operations pack
+- **Invoice approval and payment** — finance approvals pack
+
+If a second industry needs a code change, the architecture has failed.
+
+## Run the demo
+
+    python -m venv .venv
+    .venv\Scripts\activate
+    pip install -e .
+    python -m uvicorn app.main:app --reload --port 8900
+
+Open http://127.0.0.1:8900
+
+The demo is synthetic. No client data is included.
+
+## What is in v0.1
+
+- Local-first FastAPI + Jinja/HTMX-style server-rendered UI
+- Two industry packs and two synthetic processes
+- Interview transcripts with coverage and read-back
+- Analyst reconciliation board
+- Anonymous review pack
+- Owner decision queue and sign-off
+- Draft/signed artefact page and process JSON
+- SQLite-free JSON state for the demo (swap for a database in production)
+
+## The DoD
+
+A process is done when scope, separate interviews, coverage, traceability, differences, anonymous review, owner sign-off, complete outputs and a downstream AI check are all in place. See [DOD.md](../harness-integration/ai-business-analyst/DOD.md) in the DSH workspace for the canonical definition.
+
+## Status
+
+Prototype. No client data, no external sends. Apache-2.0.

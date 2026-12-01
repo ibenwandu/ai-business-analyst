@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block title %}AI Business Analyst{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">Industry-agnostic · synthetic demo</div>
+  <h1>Turn how work actually happens into a signed, AI-ready record.</h1>
+  <p>Pick an example operation. Each one uses the same engine, schema and review lifecycle — only the industry pack changes.</p>
+</section>
+<div class="grid">
+{% for c in cards %}
+  <article class="card">
+    <div class="meta">
+      <span class="pill blue">{{ c.pack.name }}</span>
+      <span class="pill {% if c.p.status == 'signed' %}green{% else %}amber{% endif %}">{{ c.p.status }}</span>
+    </div>
+    <h2>{{ c.p.title }}</h2>
+    <p>{{ c.p.description }}</p>
+    <div class="kv">
+      <dt>Process owner</dt><dd>{{ c.p.owner.name }}</dd>
+      <dt>Sources</dt><dd>{{ c.p.smes|length }} SME interviews</dd>
+      <dt>Open points</dt><dd>{{ c.p.open_points|selectattr('status','ne','decided')|list|length }}</dd>
+    </div>
+    <div class="actions"><a class="btn" href="/process/{{ c.p.id }}">Open workspace</a></div>
+  </article>
+{% endfor %}
+</div>
+<div class="card" style="margin-top:22px">
+  <h3>What the demo proves</h3>
+  <p class="muted">The same build documents a service operation and a finance approval flow without a code fork. The output is a signed artefact — not a transcript, not a contradiction show.</p>
+</div>
+{% endblock %}

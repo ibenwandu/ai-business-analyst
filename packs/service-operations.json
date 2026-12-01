@@ -1,0 +1,16 @@
+{
+  "id": "service-operations",
+  "name": "Service operations",
+  "labels": {
+    "process": "process",
+    "case": "request",
+    "actor": "coordinator",
+    "customer": "customer",
+    "handoff": "handoff"
+  },
+  "roles": [
+    "Intake Coordinator",
+    "Scheduler",
+    "Field Supervisor"
+  ]
+}

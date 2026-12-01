@@ -1,0 +1,218 @@
+{
+  "id": "service-request",
+  "title": "Service request to close-out",
+  "industry_pack": "service-operations",
+  "description": "A customer request moves from intake through triage, scheduling and delivery to close-out. This is an example process, not a product-specific workflow.",
+  "owner": {
+    "id": "owner-1",
+    "name": "Service Operations Owner",
+    "role": "Process owner"
+  },
+  "status": "in_progress",
+  "smes": [
+    {
+      "id": "sme-intake",
+      "name": "Intake Coordinator",
+      "role": "Front line",
+      "tenure": "8 years",
+      "coverage": 92,
+      "readback": "Confirmed",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "sme-scheduler",
+      "name": "Scheduler",
+      "role": "Planning",
+      "tenure": "5 years",
+      "coverage": 78,
+      "readback": "One correction",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "sme-field",
+      "name": "Field Supervisor",
+      "role": "Delivery",
+      "tenure": "12 years",
+      "coverage": 84,
+      "readback": "Confirmed",
+      "last_seen": "2026-12-01"
+    }
+  ],
+  "interviews": [
+    {
+      "sme_id": "sme-intake",
+      "area": "Trigger",
+      "question": "What starts a request?",
+      "answer": "A customer call or web form creates a request in the queue; after-hours voicemail is entered the next morning.",
+      "basis": "did",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-intake",
+      "area": "Main path",
+      "question": "Walk me through one recent request.",
+      "answer": "Intake checks the address and service type, creates the job, then passes it to triage.",
+      "basis": "did",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-scheduler",
+      "area": "Scheduling",
+      "question": "How is the appointment chosen?",
+      "answer": "Scheduler matches skill and zone, then offers the next available window; urgent jobs can jump the queue.",
+      "basis": "did",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-field",
+      "area": "Exception",
+      "question": "What goes wrong most often?",
+      "answer": "Access details are missing, so the crew arrives and cannot enter. The coordinator calls the customer and usually rebooks.",
+      "basis": "saw",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-field",
+      "area": "Handoff",
+      "question": "Where does the handoff fail?",
+      "answer": "The scheduler sometimes sends a job without the site contact, so the crew calls the office to get it.",
+      "basis": "did",
+      "status": "needs_input"
+    }
+  ],
+  "claims": [
+    {
+      "id": "c1",
+      "sme_id": "sme-intake",
+      "area": "Trigger",
+      "step": "intake",
+      "text": "A customer call or web form creates a request.",
+      "basis": "did",
+      "confidence": 0.95,
+      "status": "agreed"
+    },
+    {
+      "id": "c2",
+      "sme_id": "sme-scheduler",
+      "area": "Trigger",
+      "step": "intake",
+      "text": "After-hours voicemail is entered the next morning.",
+      "basis": "saw",
+      "confidence": 0.7,
+      "status": "agreed"
+    },
+    {
+      "id": "c3",
+      "sme_id": "sme-field",
+      "area": "Exception",
+      "step": "delivery",
+      "text": "Missing access details cause a failed visit and a rebooking.",
+      "basis": "did",
+      "confidence": 0.9,
+      "status": "agreed"
+    },
+    {
+      "id": "c4",
+      "sme_id": "sme-scheduler",
+      "area": "Scheduling",
+      "step": "schedule",
+      "text": "Urgent jobs can jump the normal queue.",
+      "basis": "did",
+      "confidence": 0.8,
+      "status": "needs_input",
+      "label": "variant",
+      "note": "Variant: emergency/urgent work. Need the rule that selects it."
+    },
+    {
+      "id": "c5",
+      "sme_id": "sme-intake",
+      "area": "Handoff",
+      "step": "schedule",
+      "text": "Scheduler passes the job with site contact and access notes.",
+      "basis": "official",
+      "confidence": 0.5,
+      "status": "needs_input",
+      "label": "as_designed_vs_practiced",
+      "note": "Field says site contact is sometimes missing. Record both accounts."
+    }
+  ],
+  "open_points": [
+    {
+      "id": "op1",
+      "title": "Urgent-job queue rule",
+      "label": "variant",
+      "summary": "One account says urgent jobs jump the queue; another says all jobs use the same next-window rule.",
+      "claims": [
+        "c4"
+      ],
+      "owner": "Service Operations Owner"
+    },
+    {
+      "id": "op2",
+      "title": "Site contact on handoff",
+      "label": "as_designed_vs_practiced",
+      "summary": "Official handoff includes site contact; field reports missing contacts and calls the office.",
+      "claims": [
+        "c5"
+      ],
+      "owner": "Service Operations Owner"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "d1",
+      "title": "Urgent-job queue rule",
+      "summary": "Does an urgent job bypass the normal next-window rule?",
+      "status": "open",
+      "options": [
+        "Yes — urgent jobs jump the queue with supervisor approval",
+        "No — all jobs use the same next-window rule"
+      ],
+      "decision": ""
+    }
+  ],
+  "artefact": {
+    "title": "Service request to close-out",
+    "version": "0.9",
+    "status": "draft",
+    "sections": [
+      {
+        "heading": "Purpose",
+        "body": "Turn a customer request into a scheduled, delivered and closed service job with a complete record."
+      },
+      {
+        "heading": "Main path",
+        "body": "Intake → triage → schedule → deliver → close-out."
+      },
+      {
+        "heading": "Roles and handoffs",
+        "body": "Intake Coordinator → Scheduler → Field crew; the scheduler owns the appointment and the field supervisor owns completion."
+      }
+    ],
+    "decision_table": [
+      {
+        "condition": "Request is urgent",
+        "action": "Supervisor approves queue jump",
+        "status": "open"
+      }
+    ],
+    "exceptions": [
+      {
+        "name": "No access at site",
+        "handling": "Coordinator calls customer, records reason, rebooks"
+      }
+    ],
+    "process_json": {
+      "process": "service_request",
+      "version": "0.9",
+      "status": "draft",
+      "steps": [
+        "intake",
+        "triage",
+        "schedule",
+        "deliver",
+        "close"
+      ]
+    }
+  }
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}AI Business Analyst{% endblock %}</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="mark">AB</span>
+    <span><strong>AI Business Analyst</strong><small>signed, AI-ready process records</small></span>
+  </a>
+  <div class="top-actions">
+    <span class="pill demo">Synthetic demo</span>
+    <form method="post" action="/reset"><button class="link" type="submit">Reset demo</button></form>
+  </div>
+</header>
+<main class="shell">
+{% block content %}{% endblock %}
+</main>
+<footer class="footer">Open-source prototype · no client data · industry-agnostic engine</footer>
+</body>
+</html>

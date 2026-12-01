@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block title %}Artefact · {{ p.title }}{% endblock %}
+{% block content %}
+<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
+<div class="hero" style="padding-top:14px"><div class="eyebrow">Output</div><h1 style="font-size:38px">{{ p.artefact.title }}</h1><p>Version {{ p.artefact.version }} · <span class="pill {% if p.artefact.status == 'signed' %}green{% else %}amber{% endif %}">{{ p.artefact.status }}</span></p></div>
+<div class="two">
+  <section class="card">
+    <h2>Process guide</h2>
+    {% for s in p.artefact.sections %}<h3 style="margin-top:18px">{{ s.heading }}</h3><p>{{ s.body }}</p>{% endfor %}
+    <h3 style="margin-top:18px">Decision table</h3>
+    <table style="width:100%;border-collapse:collapse" class="small"><thead><tr><th align="left">Condition</th><th align="left">Action</th><th align="left">Status</th></tr></thead><tbody>{% for d in p.artefact.decision_table %}<tr><td style="padding:8px;border-top:1px solid #eee9df">{{ d.condition }}</td><td style="padding:8px;border-top:1px solid #eee9df">{{ d.action }}</td><td style="padding:8px;border-top:1px solid #eee9df">{{ d.status }}</td></tr>{% endfor %}</tbody></table>
+    <h3 style="margin-top:18px">Exceptions</h3>
+    {% for e in p.artefact.exceptions %}<div class="claim"><p><strong>{{ e.name }}</strong> — {{ e.handling }}</p></div>{% endfor %}
+  </section>
+  <section class="card">
+    <h2>Machine-readable process</h2>
+    <p class="muted">The same signed model is exported for AI grounding and downstream systems.</p>
+    <pre>{{ p.artefact.process_json | tojson(indent=2) }}</pre>
+    {% if p.status == 'signed' %}<div class="note success">Signed baseline. Export is ready.</div>{% else %}<div class="note">Draft only. Resolve open points and sign before using this as an AI-ready source of truth.</div>{% endif %}
+  </section>
+</div>
+{% endblock %}

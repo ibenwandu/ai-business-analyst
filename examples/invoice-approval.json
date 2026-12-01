@@ -1,0 +1,199 @@
+{
+  "id": "invoice-approval",
+  "title": "Invoice approval and payment",
+  "industry_pack": "finance-approvals",
+  "description": "An incoming invoice is validated, approved, paid and reconciled. This is a second example using the same engine and a different industry pack.",
+  "owner": {
+    "id": "owner-2",
+    "name": "Finance Operations Owner",
+    "role": "Process owner"
+  },
+  "status": "in_progress",
+  "smes": [
+    {
+      "id": "sme-ap",
+      "name": "Accounts Payable Clerk",
+      "role": "AP",
+      "tenure": "6 years",
+      "coverage": 86,
+      "readback": "Confirmed",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "sme-controller",
+      "name": "Controller",
+      "role": "Approval",
+      "tenure": "11 years",
+      "coverage": 70,
+      "readback": "One correction",
+      "last_seen": "2026-12-01"
+    },
+    {
+      "id": "sme-procurement",
+      "name": "Procurement Lead",
+      "role": "Upstream",
+      "tenure": "9 years",
+      "coverage": 74,
+      "readback": "Confirmed",
+      "last_seen": "2026-12-01"
+    }
+  ],
+  "interviews": [
+    {
+      "sme_id": "sme-ap",
+      "area": "Trigger",
+      "question": "What starts the process?",
+      "answer": "An invoice arrives by email or supplier portal and is logged against a purchase order.",
+      "basis": "did",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-controller",
+      "area": "Approval",
+      "question": "When can you approve?",
+      "answer": "I approve when the PO, receipt and invoice match and the amount is within my limit.",
+      "basis": "did",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-procurement",
+      "area": "Exception",
+      "question": "What breaks the match?",
+      "answer": "Receipts are sometimes missing, so AP chases the requester before the invoice can move.",
+      "basis": "saw",
+      "status": "confirmed"
+    },
+    {
+      "sme_id": "sme-ap",
+      "area": "Handoff",
+      "question": "How does it reach payment?",
+      "answer": "Approved invoices go to the payment run; AP marks the batch and the controller releases it.",
+      "basis": "did",
+      "status": "needs_input"
+    }
+  ],
+  "claims": [
+    {
+      "id": "f1",
+      "sme_id": "sme-ap",
+      "area": "Trigger",
+      "step": "receive",
+      "text": "Invoice arrives by email or supplier portal and is logged against a PO.",
+      "basis": "did",
+      "confidence": 0.9,
+      "status": "agreed"
+    },
+    {
+      "id": "f2",
+      "sme_id": "sme-controller",
+      "area": "Approval",
+      "step": "approve",
+      "text": "Approval requires PO, receipt and invoice to match and the amount to be within limit.",
+      "basis": "did",
+      "confidence": 0.85,
+      "status": "agreed"
+    },
+    {
+      "id": "f3",
+      "sme_id": "sme-procurement",
+      "area": "Exception",
+      "step": "validate",
+      "text": "Missing receipts cause AP to chase the requester before approval.",
+      "basis": "saw",
+      "confidence": 0.8,
+      "status": "agreed"
+    },
+    {
+      "id": "f4",
+      "sme_id": "sme-ap",
+      "area": "Handoff",
+      "step": "pay",
+      "text": "AP marks the payment batch and the controller releases it.",
+      "basis": "did",
+      "confidence": 0.8,
+      "status": "agreed"
+    },
+    {
+      "id": "f5",
+      "sme_id": "sme-controller",
+      "area": "Approval",
+      "step": "approve",
+      "text": "Anything above the limit goes to the CFO; the clerk may not know the threshold.",
+      "basis": "told",
+      "confidence": 0.55,
+      "status": "needs_input",
+      "label": "vantage_point",
+      "note": "Controller sees the approval ceiling; AP sees only the queue."
+    }
+  ],
+  "open_points": [
+    {
+      "id": "fop1",
+      "title": "Approval threshold",
+      "label": "vantage_point",
+      "summary": "One account sees the approval ceiling; another sees only the queue.",
+      "claims": [
+        "f5"
+      ],
+      "owner": "Finance Operations Owner"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "fd1",
+      "title": "Approval threshold",
+      "summary": "Confirm the amount above which CFO approval is required and where it is recorded.",
+      "status": "open",
+      "options": [
+        "CAD 10,000",
+        "CAD 25,000",
+        "Another threshold"
+      ],
+      "decision": ""
+    }
+  ],
+  "artefact": {
+    "title": "Invoice approval and payment",
+    "version": "0.9",
+    "status": "draft",
+    "sections": [
+      {
+        "heading": "Purpose",
+        "body": "Ensure invoices are valid, approved at the right level and paid only once."
+      },
+      {
+        "heading": "Main path",
+        "body": "Receive → validate → approve → pay → reconcile."
+      },
+      {
+        "heading": "Roles and handoffs",
+        "body": "AP Clerk → Controller → payment run; Procurement resolves receipt exceptions."
+      }
+    ],
+    "decision_table": [
+      {
+        "condition": "Invoice above approval threshold",
+        "action": "Route to CFO",
+        "status": "open"
+      }
+    ],
+    "exceptions": [
+      {
+        "name": "Missing receipt",
+        "handling": "AP contacts requester and holds the invoice"
+      }
+    ],
+    "process_json": {
+      "process": "invoice_approval",
+      "version": "0.9",
+      "status": "draft",
+      "steps": [
+        "receive",
+        "validate",
+        "approve",
+        "pay",
+        "reconcile"
+      ]
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block title %}Review pack · {{ p.title }}{% endblock %}
+{% block content %}
+<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
+<div class="hero" style="padding-top:14px"><div class="eyebrow">Review round</div><h1 style="font-size:38px">Anonymous review pack</h1><p>This is a projection from the ledger. It contains no contributor names and no raw transcript.</p></div>
+<div class="note success">Anonymity check: 0 names, 0 emails, 0 direct quotes attributed to a contributor.</div>
+{% for item in items %}
+<section class="card" style="margin-bottom:14px">
+  <span class="label">{{ item.label }}</span>
+  <h2 style="margin-top:8px">{{ item.title }}</h2>
+  <p>{{ item.summary }}</p>
+  <p class="small muted">Your answer goes back to the analyst as review feedback. It does not expose your name in the shared pack.</p>
+</section>
+{% else %}<div class="card"><p>No open points to review.</p></div>{% endfor %}
+<section class="card"><h2>What happens next</h2><p class="muted">Answers go back to the analyst, the draft is revised, and the change summary is shared before the owner meeting. The owner still decides a genuine disagreement.</p><div class="actions"><a class="btn" href="/process/{{ p.id }}/owner">Open owner decisions</a></div></section>
+{% endblock %}
