@@ -41,6 +41,8 @@ The demo is synthetic. No client data is included.
 
 - Local-first FastAPI + Jinja server-rendered UI
 - Two industry packs and two synthetic processes
+- New-process setup wizard: choose a pack, name the owner, add SMEs, answer the six generic questions
+- Deterministic comparator: agreeing answers become agreed claims; divergent answers become open points and owner decisions
 - Interview transcripts with coverage and read-back
 - Analyst reconciliation board
 - Anonymous review pack

@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% block title %}New process{% endblock %}
+{% block content %}
+<div class="actions" style="margin-top:0"><a class="link" href="/">← all processes</a></div>
+<div class="hero" style="padding-top:14px"><div class="eyebrow">Setup</div><h1 style="font-size:38px">Document a new process</h1><p>Choose an industry pack, name the owner and list the SMEs. The engine uses the same schema and review lifecycle for every industry.</p></div>
+<form method="post" action="/new" class="card">
+  <label class="field">Process name<input name="title" required placeholder="e.g. Supplier onboarding"></label>
+  <label class="field">Industry pack<select name="industry_pack">{% for pack in packs %}<option value="{{ pack.id }}">{{ pack.name }}</option>{% endfor %}</select></label>
+  <label class="field">What is the process?<textarea name="description" rows="3" placeholder="A short scope statement."></textarea></label>
+  <label class="field">Process owner<input name="owner_name" required placeholder="Name or role"></label>
+  <label class="field">SMEs — one per line<textarea name="sme_names" rows="4" placeholder="Front-line coordinator&#10;Scheduler&#10;Field supervisor"></textarea></label>
+  <div class="actions"><button class="btn" type="submit">Create workspace</button><a class="btn secondary" href="/">Cancel</a></div>
+</form>
+<section class="card" style="margin-top:16px"><h2>What happens next</h2><p class="muted">Each SME gets the same six questions. Their answers become claims, divergent accounts become open points, and the owner signs the final artefact.</p></section>
+{% endblock %}

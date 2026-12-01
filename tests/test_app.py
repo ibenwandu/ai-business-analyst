@@ -75,3 +75,28 @@ def test_live_interview_and_exports():
     js = client.get("/process/service-request/export/process.json")
     assert js.status_code == 200
     assert b"service_request" in js.content
+
+
+
+def test_new_process_goes_from_setup_to_claims():
+    client = TestClient(app)
+    r = client.post("/new", data={
+        "title": "Supplier onboarding",
+        "industry_pack": "service-operations",
+        "description": "Bring a new supplier into the approved list.",
+        "owner_name": "Procurement Owner",
+        "sme_names": "Supplier Coordinator",
+    }, follow_redirects=False)
+    assert r.status_code == 303
+    location = r.headers["location"]
+    assert "/interviews" in location
+    page = client.get(location)
+    assert b"Supplier onboarding" in page.content
+    # answer all six questions for the one SME
+    for q in range(6):
+        rr = client.post(location.replace("/interviews", f"/interview/sme-supplier-coordinator-0"), data={"q": str(q), "answer": f"Answer {q}"}, follow_redirects=False)
+        assert rr.status_code == 303
+    rr = client.post(location.replace("/interviews", "/interview/sme-supplier-coordinator-0/confirm"), follow_redirects=False)
+    assert rr.status_code == 303
+    board = client.get(location.replace("/interviews", "/board"))
+    assert b"Answer 0" in board.content

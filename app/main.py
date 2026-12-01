@@ -6,6 +6,9 @@ No client data; fixtures only.
 from __future__ import annotations
 
 import json
+import re
+import uuid
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -65,7 +68,75 @@ def health() -> dict:
     return {"ok": True, "processes": len(state()["processes"])}
 
 
-@app.get("/", response_class=HTMLResponse)
+QUESTION_BANK = [
+    ("Trigger", "What starts this process, and who or what triggers it?"),
+    ("Main path", "Walk me through one recent case from start to finish."),
+    ("Decisions", "Where does someone have to make a choice, and what rule do they use?"),
+    ("Exceptions", "What goes wrong or deviates most often, and what happens then?"),
+    ("Handoffs", "Where does work pass between people, teams or systems?"),
+    ("Timing", "What timing, service level or cut-off applies?"),
+]
+
+
+def slugify(text: str) -> str:
+    value = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return value[:48] or "process"
+
+
+def generate_claims(p: dict) -> None:
+    """Deterministic v0.1 comparator for user-created processes.
+
+    One claim per answered question. Answers that agree become agreed claims;
+    divergent answers become needs-input claims and one open point per area.
+    """
+    groups: dict[str, list[dict]] = defaultdict(list)
+    for qa in p["interviews"]:
+        if qa.get("answer", "").strip() and qa.get("status") != "skipped":
+            groups[qa["area"]].append(qa)
+    claims, open_points = [], []
+    for area, answers in groups.items():
+        normal = {a["answer"].strip().lower() for a in answers}
+        for i, a in enumerate(answers):
+            if len(normal) == 1:
+                claims.append({"id": f"c-{a['sme_id']}-{slugify(area)}", "sme_id": a["sme_id"], "area": area,
+                               "step": slugify(area), "text": a["answer"].strip(), "basis": "did",
+                               "confidence": 0.8, "status": "agreed"})
+            else:
+                claims.append({"id": f"c-{a['sme_id']}-{slugify(area)}", "sme_id": a["sme_id"], "area": area,
+                               "step": slugify(area), "text": a["answer"].strip(), "basis": "did",
+                               "confidence": 0.6, "status": "needs_input", "label": "variant",
+                               "note": "More than one account; compare before publishing."})
+        if len(normal) > 1:
+            open_points.append({"id": f"op-{slugify(area)}", "title": area, "label": "variant",
+                                "summary": f"{len(normal)} different accounts for {area.lower()}; needs review.",
+                                "claims": [c["id"] for c in claims if c["area"] == area], "owner": p["owner"]["name"], "status": "open"})
+    p["claims"] = claims
+    p["open_points"] = open_points
+    p["decisions"] = [{"id": f"d-{o['id']}", "title": o["title"], "summary": o["summary"],
+                       "status": "open",
+                       "options": ["Adopt one account as the baseline", "Keep both as a documented variant", "Request another interview"],
+                       "decision": ""} for o in open_points]
+    p["artefact"]["process_json"]["status"] = "draft"
+
+
+@app.get("/new", response_class=HTMLResponse)
+def new_process(request: Request):
+    packs = [_read_json(p) for p in sorted(PACKS.glob('*.json'))]
+    return templates.TemplateResponse(request, 'new.html', {'packs': packs})
+
+@app.post('/new')
+def create_process(title: str = Form(...), industry_pack: str = Form(...), description: str = Form(''), owner_name: str = Form(...), sme_names: str = Form('')):
+    s = state()
+    pid = slugify(title) + '-' + uuid.uuid4().hex[:6]
+    names = [n.strip() for n in sme_names.splitlines() if n.strip()] or ['SME 1', 'SME 2', 'SME 3']
+    smes = [{'id': 'sme-' + slugify(n) + '-' + str(i), 'name': n, 'role': 'Subject-matter expert', 'tenure': '', 'coverage': 0, 'readback': 'Not started', 'last_seen': ''} for i, n in enumerate(names)]
+    interviews = [{'sme_id': sme['id'], 'area': area, 'question': q, 'answer': '', 'basis': 'did', 'status': 'unanswered'} for sme in smes for area, q in QUESTION_BANK]
+    process = {'id': pid, 'title': title.strip(), 'industry_pack': industry_pack, 'description': description.strip() or 'A process defined in the workspace.', 'owner': {'id': 'owner', 'name': owner_name.strip(), 'role': 'Process owner'}, 'generated': True, 'status': 'in_progress', 'smes': smes, 'interviews': interviews, 'claims': [], 'open_points': [], 'decisions': [], 'artefact': {'title': title.strip(), 'version': '0.1', 'status': 'draft', 'sections': [{'heading': 'Scope', 'body': description.strip() or 'To be documented.'}], 'decision_table': [], 'exceptions': [], 'process_json': {'process': slugify(title), 'version': '0.1', 'status': 'draft', 'steps': []}}}
+    s['processes'][pid] = process
+    save_state(s)
+    return RedirectResponse(f'/process/{pid}/interviews', status_code=303)
+
+@app.get('/', response_class=HTMLResponse)
 def home(request: Request):
     s = state()
     cards = []
@@ -120,6 +191,10 @@ def save_answer(pid: str, sid: str, q: int = Form(...), answer: str = Form(""), 
     sme = next((x for x in p["smes"] if x["id"] == sid), None)
     if sme:
         sme["last_seen"] = "2026-12-01"
+        answered = sum(1 for qa in items if qa.get("answer", "").strip() and qa.get("status") != "skipped")
+        sme["coverage"] = round(100 * answered / len(items))
+        if answered == len(items):
+            sme["readback"] = "Ready to review"
     save_state(s)
     if q + 1 >= len(items):
         return RedirectResponse(f"/process/{pid}/interviews?completed=1", status_code=303)
@@ -135,6 +210,8 @@ def confirm_interview(pid: str, sid: str):
         sme["readback"] = "Confirmed"
         sme["coverage"] = max(sme.get("coverage", 0), 90)
         sme["last_seen"] = "2026-12-01"
+    if p.get("generated"):
+        generate_claims(p)
     save_state(s)
     return RedirectResponse(f"/process/{pid}/interviews?confirmed=1", status_code=303)
 
