@@ -10,15 +10,13 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
 PACKS = ROOT / "packs"
-VAR = ROOT / "var"
-STATE = VAR / "state.json"
 _CURRENT: dict | None = None
 
 app = FastAPI(title="AI Business Analyst")
@@ -85,10 +83,60 @@ def process_home(request: Request, pid: str):
 
 
 @app.get("/process/{pid}/interviews", response_class=HTMLResponse)
-def interviews(request: Request, pid: str):
+def interviews(request: Request, pid: str, completed: int = 0, confirmed: int = 0):
     p = process_or_404(pid)
     pack = load_pack(p)
-    return templates.TemplateResponse(request, "interviews.html", {"p": p, "pack": pack})
+    return templates.TemplateResponse(request, "interviews.html", {"p": p, "pack": pack, "completed": completed, "confirmed": confirmed})
+
+
+@app.get("/process/{pid}/interview/{sid}", response_class=HTMLResponse)
+def interview(request: Request, pid: str, sid: str, q: int = 0):
+    p = process_or_404(pid)
+    pack = load_pack(p)
+    sme = next((s for s in p["smes"] if s["id"] == sid), None)
+    if sme is None:
+        raise KeyError(sid)
+    items = [qa for qa in p["interviews"] if qa["sme_id"] == sid]
+    if not items:
+        raise KeyError(sid)
+    q = max(0, min(q, len(items) - 1))
+    item = items[q]
+    return templates.TemplateResponse(request, "interview.html", {
+        "p": p, "pack": pack, "sme": sme, "item": item, "q": q,
+        "total": len(items), "last": q == len(items) - 1,
+    })
+
+
+@app.post("/process/{pid}/interview/{sid}")
+def save_answer(pid: str, sid: str, q: int = Form(...), answer: str = Form(""), skip: str = Form("")):
+    s = state()
+    p = s["processes"][pid]
+    items = [qa for qa in p["interviews"] if qa["sme_id"] == sid]
+    if q < 0 or q >= len(items):
+        return RedirectResponse(f"/process/{pid}/interviews", status_code=303)
+    if not skip:
+        items[q]["answer"] = answer.strip()
+        items[q]["status"] = "answered"
+    sme = next((x for x in p["smes"] if x["id"] == sid), None)
+    if sme:
+        sme["last_seen"] = "2026-12-01"
+    save_state(s)
+    if q + 1 >= len(items):
+        return RedirectResponse(f"/process/{pid}/interviews?completed=1", status_code=303)
+    return RedirectResponse(f"/process/{pid}/interview/{sid}?q={q + 1}", status_code=303)
+
+
+@app.post("/process/{pid}/interview/{sid}/confirm")
+def confirm_interview(pid: str, sid: str):
+    s = state()
+    p = s["processes"][pid]
+    sme = next((x for x in p["smes"] if x["id"] == sid), None)
+    if sme:
+        sme["readback"] = "Confirmed"
+        sme["coverage"] = max(sme.get("coverage", 0), 90)
+        sme["last_seen"] = "2026-12-01"
+    save_state(s)
+    return RedirectResponse(f"/process/{pid}/interviews?confirmed=1", status_code=303)
 
 
 @app.get("/process/{pid}/board", response_class=HTMLResponse)
@@ -158,6 +206,30 @@ def reset():
         processes[p["id"]] = p
     save_state({"processes": processes})
     return RedirectResponse("/", status_code=303)
+
+
+@app.get("/process/{pid}/export/sop.txt")
+def export_sop(pid: str):
+    p = process_or_404(pid)
+    a = p["artefact"]
+    lines = [a["title"], "Version " + a["version"] + " - " + a["status"], ""]
+    for sec in a["sections"]:
+        lines += [sec["heading"].upper(), sec["body"], ""]
+    lines += ["DECISION TABLE", ""]
+    for d in a["decision_table"]:
+        lines.append("- " + d["condition"] + " -> " + d["action"] + " (" + d["status"] + ")")
+    lines += ["", "EXCEPTIONS", ""]
+    for e in a["exceptions"]:
+        lines.append("- " + e["name"] + ": " + e["handling"])
+    if p.get("signature"):
+        lines += ["", "SIGNED: " + p["signature"]["name"] + " on " + p["signature"]["signed_at"]]
+    return Response("\n".join(lines), media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{pid}-sop-v{a["version"]}.txt"'})
+
+
+@app.get("/process/{pid}/export/process.json")
+def export_json(pid: str):
+    p = process_or_404(pid)
+    return Response(json.dumps(p["artefact"]["process_json"], indent=2), media_type="application/json", headers={"Content-Disposition": f'attachment; filename="{pid}-process-v{p["artefact"]["version"]}.json"'})
 
 
 @app.get("/process/{pid}/artefact", response_class=HTMLResponse)

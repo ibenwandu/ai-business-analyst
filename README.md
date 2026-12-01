@@ -39,14 +39,14 @@ The demo is synthetic. No client data is included.
 
 ## What is in v0.1
 
-- Local-first FastAPI + Jinja/HTMX-style server-rendered UI
+- Local-first FastAPI + Jinja server-rendered UI
 - Two industry packs and two synthetic processes
 - Interview transcripts with coverage and read-back
 - Analyst reconciliation board
 - Anonymous review pack
 - Owner decision queue and sign-off
 - Draft/signed artefact page and process JSON
-- SQLite-free JSON state for the demo (swap for a database in production)
+- In-memory demo state (swap for a database in production)
 
 ## The DoD
 

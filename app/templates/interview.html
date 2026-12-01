@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block title %}Interview · {{ sme.name }}{% endblock %}
+{% block content %}
+<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}/interviews">← all interviews</a></div>
+<div class="hero" style="padding-top:14px">
+  <div class="eyebrow">Guided interview · {{ sme.name }}</div>
+  <h1 style="font-size:clamp(26px,4vw,38px)">{{ item.question }}</h1>
+  <p>Question {{ q + 1 }} of {{ total }} · {{ item.area }}. Take your time. There is no wrong answer; “not sure” is useful information.</p>
+</div>
+<section class="card">
+  <form method="post" action="/process/{{ p.id }}/interview/{{ sme.id }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <label for="answer" style="font-weight:750">Your answer</label>
+    <p class="small muted">Describe what actually happens, including the last time you did it. If it depends on the case, say so.</p>
+    <textarea id="answer" name="answer" rows="7" style="width:100%;padding:14px;border:1px solid #d1d5db;border-radius:12px;font:inherit;resize:vertical">{{ item.answer }}</textarea>
+    <div class="actions">
+      <button class="btn" type="submit">Save &amp; next</button>
+      <button class="btn secondary" type="submit" name="skip" value="1">Skip / not sure</button>
+    </div>
+  </form>
+</section>
+<section class="card" style="margin-top:14px">
+  <div class="meta"><span class="pill blue">Evidence: {{ item.basis }}</span><span class="pill amber">Read-back required</span></div>
+  <p class="muted">After the last question, you will see a summary and confirm that the tool understood you. Raw transcript stays analyst-only; shared review packs are anonymous.</p>
+</section>
+{% endblock %}

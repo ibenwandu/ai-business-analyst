@@ -58,3 +58,20 @@ def test_owner_can_decide_and_sign():
     assert b"Signed baseline" in page.content
     assert b'"status": "signed"' in page.content
     assert b'"version": "1.0"' in page.content
+
+
+
+def test_live_interview_and_exports():
+    client = TestClient(app)
+    page = client.get("/process/service-request/interview/sme-intake?q=0")
+    assert page.status_code == 200
+    assert b"Question 1 of" in page.content
+    r = client.post("/process/service-request/interview/sme-intake", data={"q": "0", "answer": "A call starts it."}, follow_redirects=False)
+    assert r.status_code == 303
+    assert "/interview/sme-intake?q=1" in r.headers["location"]
+    sop = client.get("/process/service-request/export/sop.txt")
+    assert sop.status_code == 200
+    assert b"Version" in sop.content
+    js = client.get("/process/service-request/export/process.json")
+    assert js.status_code == 200
+    assert b"service_request" in js.content
