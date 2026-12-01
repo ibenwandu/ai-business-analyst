@@ -33,6 +33,10 @@ If a second industry needs a code change, the architecture has failed.
     pip install -e .
     python -m uvicorn app.main:app --reload --port 8900
 
+To keep the demo state inside a particular directory:
+
+    AIBA_STATE_DIR=/path/to/state python -m uvicorn app.main:app --port 8900
+
 Open http://127.0.0.1:8900
 
 The demo is synthetic. No client data is included.
@@ -48,7 +52,8 @@ The demo is synthetic. No client data is included.
 - Anonymous review pack
 - Owner decision queue and sign-off
 - Draft/signed artefact page and process JSON
-- In-memory demo state (swap for a database in production)
+- Local persistent state at `~/.aiba/state.json` by default; set `AIBA_STATE_DIR` to relocate it
+- State survives restart; **Reset demo** reseeds the fixtures
 
 ## The DoD
 

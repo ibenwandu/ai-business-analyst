@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 var/
 .pytest_cache/
+*.tmp

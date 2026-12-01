@@ -6,6 +6,7 @@ No client data; fixtures only.
 from __future__ import annotations
 
 import json
+import os
 import re
 import uuid
 from collections import defaultdict
@@ -21,6 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
 PACKS = ROOT / "packs"
 _CURRENT: dict | None = None
+STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
+STATE_FILE = STATE_DIR / "state.json"
 
 app = FastAPI(title="AI Business Analyst")
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
@@ -35,21 +38,39 @@ def load_pack(process: dict) -> dict:
     return _read_json(PACKS / (process["industry_pack"] + ".json"))
 
 
-def load_state() -> dict:
-    global _CURRENT
-    if _CURRENT is not None:
-        return _CURRENT
+def _seed() -> dict:
     processes = {}
     for path in sorted(EXAMPLES.glob("*.json")):
         p = _read_json(path)
         processes[p["id"]] = p
-    _CURRENT = {"processes": processes}
+    return {"processes": processes}
+
+
+def load_state() -> dict:
+    global _CURRENT
+    if _CURRENT is not None:
+        return _CURRENT
+    if STATE_FILE.exists():
+        try:
+            _CURRENT = _read_json(STATE_FILE)
+            return _CURRENT
+        except (OSError, ValueError):
+            pass
+    _CURRENT = _seed()
     return _CURRENT
 
 
 def save_state(state: dict) -> None:
     global _CURRENT
     _CURRENT = state
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        tmp = STATE_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
+        os.replace(tmp, STATE_FILE)
+    except OSError:
+        # The demo still works in memory when the host denies a write.
+        pass
 
 
 def state() -> dict:

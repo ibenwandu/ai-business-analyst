@@ -1,5 +1,9 @@
 import json
+import os
+import tempfile
 from pathlib import Path
+
+os.environ.setdefault("AIBA_STATE_DIR", tempfile.mkdtemp())
 
 from fastapi.testclient import TestClient
 
