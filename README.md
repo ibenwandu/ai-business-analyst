@@ -50,7 +50,7 @@ The demo is synthetic. No client data is included.
 
 ## The DoD
 
-A process is done when scope, separate interviews, coverage, traceability, differences, anonymous review, owner sign-off, complete outputs and a downstream AI check are all in place. See [DOD.md](../harness-integration/ai-business-analyst/DOD.md) in the DSH workspace for the canonical definition.
+A process is done when scope, separate interviews, coverage, traceability, differences, anonymous review, owner sign-off, complete outputs and a downstream AI check are all in place. See [docs/DOD.md](docs/DOD.md) for the canonical Definition of Done.
 
 ## Status
 
