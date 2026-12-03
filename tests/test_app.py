@@ -104,3 +104,27 @@ def test_new_process_goes_from_setup_to_claims():
     assert rr.status_code == 303
     board = client.get(location.replace("/interviews", "/board"))
     assert b"Answer 0" in board.content
+
+
+
+def test_extractor_splits_atomic_claims():
+    from app.extract import extract_claims
+    claims = extract_claims("A call starts it. A web form also starts it; the scheduler triages it.")
+    assert len(claims) == 3
+    assert claims[0].startswith("A call")
+
+
+def test_generated_process_creates_claims_and_open_points():
+    from app.main import generate_claims
+    p = {
+        "owner": {"name": "Owner"},
+        "interviews": [
+            {"sme_id": "a", "area": "Trigger", "answer": "A call starts it. A web form starts it.", "status": "answered"},
+            {"sme_id": "b", "area": "Trigger", "answer": "A call starts it.", "status": "answered"},
+        ],
+        "artefact": {"process_json": {"status": "draft"}},
+    }
+    generate_claims(p)
+    assert len(p["claims"]) == 3
+    assert p["open_points"]
+    assert any(c["status"] == "needs_input" for c in p["claims"])

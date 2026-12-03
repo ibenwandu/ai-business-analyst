@@ -13,6 +13,8 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from app.extract import extract_claims
+
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -107,30 +109,43 @@ def slugify(text: str) -> str:
 def generate_claims(p: dict) -> None:
     """Deterministic v0.1 comparator for user-created processes.
 
-    One claim per answered question. Answers that agree become agreed claims;
-    divergent answers become needs-input claims and one open point per area.
+    Each interview answer is split into atomic claims. Claims that match across
+    SMEs become agreed; any difference creates needs-input claims and one open
+    point per area. The LLM adapter can replace extraction without changing the
+    claim/review model.
     """
     groups: dict[str, list[dict]] = defaultdict(list)
     for qa in p["interviews"]:
         if qa.get("answer", "").strip() and qa.get("status") != "skipped":
-            groups[qa["area"]].append(qa)
+            for idx, text in enumerate(extract_claims(qa["answer"]) or [qa["answer"].strip()]):
+                groups[qa["area"]].append({
+                    "sme_id": qa["sme_id"], "area": qa["area"],
+                    "text": text, "index": idx,
+                })
+
     claims, open_points = [], []
-    for area, answers in groups.items():
-        normal = {a["answer"].strip().lower() for a in answers}
-        for i, a in enumerate(answers):
-            if len(normal) == 1:
-                claims.append({"id": f"c-{a['sme_id']}-{slugify(area)}", "sme_id": a["sme_id"], "area": area,
-                               "step": slugify(area), "text": a["answer"].strip(), "basis": "did",
-                               "confidence": 0.8, "status": "agreed"})
-            else:
-                claims.append({"id": f"c-{a['sme_id']}-{slugify(area)}", "sme_id": a["sme_id"], "area": area,
-                               "step": slugify(area), "text": a["answer"].strip(), "basis": "did",
-                               "confidence": 0.6, "status": "needs_input", "label": "variant",
-                               "note": "More than one account; compare before publishing."})
-        if len(normal) > 1:
-            open_points.append({"id": f"op-{slugify(area)}", "title": area, "label": "variant",
-                                "summary": f"{len(normal)} different accounts for {area.lower()}; needs review.",
-                                "claims": [c["id"] for c in claims if c["area"] == area], "owner": p["owner"]["name"], "status": "open"})
+    for area, entries in groups.items():
+        unique = {e["text"].strip().lower() for e in entries}
+        for e in entries:
+            same = len(unique) == 1
+            claim = {
+                "id": f"c-{e['sme_id']}-{slugify(area)}-{e['index']}",
+                "sme_id": e["sme_id"], "area": area, "step": slugify(area),
+                "text": e["text"], "basis": "did",
+                "confidence": 0.8 if same else 0.6,
+                "status": "agreed" if same else "needs_input",
+            }
+            if not same:
+                claim.update(label="variant", note="More than one account; compare before publishing.")
+            claims.append(claim)
+        if len(unique) > 1:
+            open_points.append({
+                "id": f"op-{slugify(area)}", "title": area, "label": "variant",
+                "summary": f"{len(unique)} different accounts for {area.lower()}; needs review.",
+                "claims": [c["id"] for c in claims if c["area"] == area],
+                "owner": p["owner"]["name"], "status": "open",
+            })
+
     p["claims"] = claims
     p["open_points"] = open_points
     p["decisions"] = [{"id": f"d-{o['id']}", "title": o["title"], "summary": o["summary"],
