@@ -8,6 +8,13 @@
   <span class="label">{{ item.label }}</span>
   <h2 style="margin-top:8px">{{ item.title }}</h2>
   <p>{{ item.summary }}</p>
+  {% if item.feedback %}<div class="note success">Saved feedback: {{ item.feedback }}</div>{% endif %}
+  <form method="post" action="/process/{{ p.id }}/review/{{ item.id }}" class="actions">
+    <label class="small muted" style="display:block;flex:1">Your review comment<br>
+      <textarea name="feedback" rows="3" style="width:100%;margin-top:6px;padding:10px;border:1px solid #d1d5db;border-radius:8px;font:inherit">{{ item.feedback }}</textarea>
+    </label>
+    <button class="btn" type="submit">Save feedback</button>
+  </form>
   <p class="small muted">Your answer goes back to the analyst as review feedback. It does not expose your name in the shared pack.</p>
 </section>
 {% else %}<div class="card"><p>No open points to review.</p></div>{% endfor %}

@@ -128,3 +128,12 @@ def test_generated_process_creates_claims_and_open_points():
     assert len(p["claims"]) == 3
     assert p["open_points"]
     assert any(c["status"] == "needs_input" for c in p["claims"])
+
+
+
+def test_review_feedback_is_saved():
+    client = TestClient(app)
+    r = client.post("/process/service-request/review/op1", data={"feedback": "Please confirm the urgent rule."}, follow_redirects=False)
+    assert r.status_code == 303
+    page = client.get("/process/service-request/review")
+    assert b"Please confirm the urgent rule." in page.content

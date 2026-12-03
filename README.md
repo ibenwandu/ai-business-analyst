@@ -49,7 +49,7 @@ The demo is synthetic. No client data is included.
 - Atomic claim extractor: interview answers split into statements; agreeing claims become agreed, divergent claims become open points and owner decisions
 - Interview transcripts with coverage and read-back
 - Analyst reconciliation board
-- Anonymous review pack
+- Anonymous review pack with saved SME feedback
 - Owner decision queue and sign-off
 - Draft/signed artefact page and process JSON
 - Local persistent state at `~/.aiba/state.json` by default; set `AIBA_STATE_DIR` to relocate it

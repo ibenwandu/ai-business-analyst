@@ -167,7 +167,7 @@ def create_process(title: str = Form(...), industry_pack: str = Form(...), descr
     names = [n.strip() for n in sme_names.splitlines() if n.strip()] or ['SME 1', 'SME 2', 'SME 3']
     smes = [{'id': 'sme-' + slugify(n) + '-' + str(i), 'name': n, 'role': 'Subject-matter expert', 'tenure': '', 'coverage': 0, 'readback': 'Not started', 'last_seen': ''} for i, n in enumerate(names)]
     interviews = [{'sme_id': sme['id'], 'area': area, 'question': q, 'answer': '', 'basis': 'did', 'status': 'unanswered'} for sme in smes for area, q in QUESTION_BANK]
-    process = {'id': pid, 'title': title.strip(), 'industry_pack': industry_pack, 'description': description.strip() or 'A process defined in the workspace.', 'owner': {'id': 'owner', 'name': owner_name.strip(), 'role': 'Process owner'}, 'generated': True, 'status': 'in_progress', 'smes': smes, 'interviews': interviews, 'claims': [], 'open_points': [], 'decisions': [], 'artefact': {'title': title.strip(), 'version': '0.1', 'status': 'draft', 'sections': [{'heading': 'Scope', 'body': description.strip() or 'To be documented.'}], 'decision_table': [], 'exceptions': [], 'process_json': {'process': slugify(title), 'version': '0.1', 'status': 'draft', 'steps': []}}}
+    process = {'id': pid, 'title': title.strip(), 'industry_pack': industry_pack, 'description': description.strip() or 'A process defined in the workspace.', 'owner': {'id': 'owner', 'name': owner_name.strip(), 'role': 'Process owner'}, 'generated': True, 'status': 'in_progress', 'smes': smes, 'interviews': interviews, 'claims': [], 'review_feedback': {}, 'open_points': [], 'decisions': [], 'artefact': {'title': title.strip(), 'version': '0.1', 'status': 'draft', 'sections': [{'heading': 'Scope', 'body': description.strip() or 'To be documented.'}], 'decision_table': [], 'exceptions': [], 'process_json': {'process': slugify(title), 'version': '0.1', 'status': 'draft', 'steps': []}}}
     s['processes'][pid] = process
     save_state(s)
     return RedirectResponse(f'/process/{pid}/interviews', status_code=303)
@@ -267,9 +267,19 @@ def review(request: Request, pid: str):
     p = process_or_404(pid)
     pack = load_pack(p)
     # An anonymous projection: claim ids and text only, no SME names.
-    items = [{"id": o["id"], "title": o["title"], "label": o["label"], "summary": o["summary"]}
+    items = [{"id": o["id"], "title": o["title"], "label": o["label"], "summary": o["summary"],
+              "feedback": p.get("review_feedback", {}).get(o["id"], "")}
              for o in p.get("open_points", [])]
     return templates.TemplateResponse(request, "review.html", {"p": p, "pack": pack, "items": items})
+
+
+@app.post("/process/{pid}/review/{item_id}")
+def save_review_feedback(pid: str, item_id: str, feedback: str = Form("")):
+    s = state()
+    p = s["processes"][pid]
+    p.setdefault("review_feedback", {})[item_id] = feedback.strip()
+    save_state(s)
+    return RedirectResponse(f"/process/{pid}/review", status_code=303)
 
 
 @app.get("/process/{pid}/owner", response_class=HTMLResponse)
