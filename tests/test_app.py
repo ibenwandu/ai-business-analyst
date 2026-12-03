@@ -137,3 +137,24 @@ def test_review_feedback_is_saved():
     assert r.status_code == 303
     page = client.get("/process/service-request/review")
     assert b"Please confirm the urgent rule." in page.content
+
+
+
+def test_new_process_artefact_contains_claims():
+    client = TestClient(app)
+    r = client.post("/new", data={
+        "title": "Warehouse intake",
+        "industry_pack": "service-operations",
+        "description": "Receive and stage incoming stock.",
+        "owner_name": "Warehouse Owner",
+        "sme_names": "Receiver",
+    }, follow_redirects=False)
+    loc = r.headers["location"]
+    sid = "sme-receiver-0"
+    for q in range(6):
+        client.post(loc.replace("/interviews", f"/interview/{sid}"), data={"q": str(q), "answer": f"Step {q} happens."}, follow_redirects=False)
+    client.post(loc.replace("/interviews", f"/interview/{sid}/confirm"), follow_redirects=False)
+    client.post(loc.replace("/interviews", "/sign"), data={"name": "Warehouse Owner"}, follow_redirects=False)
+    page = client.get(loc.replace("/interviews", "/artefact"))
+    assert b"Step 0 happens." in page.content
+    assert b'"status": "signed"' in page.content

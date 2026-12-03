@@ -156,6 +156,40 @@ def generate_claims(p: dict) -> None:
 
 
 @app.get("/new", response_class=HTMLResponse)
+def refresh_artefact(p: dict) -> None:
+    """Regenerate the artefact from claims/decisions for a user-created process."""
+    if not p.get("generated"):
+        return
+    claims = p.get("claims", [])
+    by_area: dict[str, list[str]] = defaultdict(list)
+    steps: list[str] = []
+    for c in claims:
+        by_area[c["area"]].append(c["text"])
+        step = c.get("step") or slugify(c["area"])
+        if step not in steps:
+            steps.append(step)
+    sections = [{"heading": "Scope", "body": p.get("description", "To be documented.")}]
+    for area, texts in by_area.items():
+        sections.append({"heading": area, "body": " ".join(texts)})
+    if len(sections) == 1:
+        sections.append({"heading": "Main path", "body": "Pending reconciliation."})
+    decision_table = [{"condition": d["title"], "action": d.get("decision") or "Open",
+                       "status": d["status"]} for d in p.get("decisions", [])]
+    p["artefact"].update({
+        "sections": sections,
+        "decision_table": decision_table,
+        "exceptions": p["artefact"].get("exceptions", []),
+        "process_json": {
+            "process": slugify(p["title"]),
+            "version": p["artefact"].get("version", "0.1"),
+            "status": p["artefact"].get("status", "draft"),
+            "steps": steps,
+            "claims": [{k: c.get(k) for k in ("area", "text", "status", "label")} for c in claims],
+            "decisions": [{k: d.get(k) for k in ("title", "status", "decision")} for d in p.get("decisions", [])],
+        },
+    })
+
+
 def new_process(request: Request):
     packs = [_read_json(p) for p in sorted(PACKS.glob('*.json'))]
     return templates.TemplateResponse(request, 'new.html', {'packs': packs})
@@ -248,6 +282,7 @@ def confirm_interview(pid: str, sid: str):
         sme["last_seen"] = "2026-12-01"
     if p.get("generated"):
         generate_claims(p)
+        refresh_artefact(p)
     save_state(s)
     return RedirectResponse(f"/process/{pid}/interviews?confirmed=1", status_code=303)
 
@@ -301,6 +336,7 @@ def decide(pid: str, did: str, choice: str = Form(...)):
                 if o["title"] == d["title"]:
                     o["status"] = "decided"
             break
+    refresh_artefact(p)
     save_state(s)
     return RedirectResponse(f"/process/{pid}/owner", status_code=303)
 
@@ -314,6 +350,7 @@ def sign(pid: str, name: str = Form(...)):
     p["status"] = "signed"
     p["artefact"]["status"] = "signed"
     p["artefact"]["version"] = "1.0"
+    refresh_artefact(p)
     p["artefact"]["process_json"]["status"] = "signed"
     p["artefact"]["process_json"]["version"] = "1.0"
     p["signature"] = {"name": name.strip() or p["owner"]["name"], "signed_at": "2026-12-01"}
