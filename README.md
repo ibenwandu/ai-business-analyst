@@ -75,4 +75,4 @@ A process is done when scope, separate interviews, coverage, traceability, diffe
 
 ## Status
 
-Prototype. No client data, no external sends. Apache-2.0.
+Prototype. 24 tests pass. Three independent AI-tester usability sessions run (2 completed end-to-end; human participant test still open). No client data, no external sends. Apache-2.0.

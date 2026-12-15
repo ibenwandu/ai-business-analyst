@@ -66,7 +66,7 @@ ROLE_WORDS = [
 ]
 SYSTEM_WORDS = [
     "email", "erp", "crm", "ticket", "portal", "spreadsheet", "database",
-    "invoice", "form", "dashboard", "slack", "teams", "sharepoint", "phone",
+    "form", "dashboard", "slack", "teams", "sharepoint", "phone",
 ]
 
 
@@ -78,11 +78,14 @@ def _role(text: str) -> str:
     return ""
 
 
+ACRONYMS = {"erp": "ERP", "crm": "CRM", "hr": "HR", "it": "IT", "api": "API", "sap": "SAP", "kpi": "KPI"}
+
+
 def _system(text: str) -> str:
     lowered = text.lower()
     for system in SYSTEM_WORDS:
         if re.search(r"\b" + re.escape(system) + r"\b", lowered):
-            return system.capitalize()
+            return ACRONYMS.get(system, system.capitalize())
     return ""
 
 
@@ -108,7 +111,7 @@ def _is_question(text: str) -> bool:
 
 def _first_sentence_trigger(text: str) -> bool:
     lowered = text.lower()
-    return bool(re.search(r"\b(when|after|before|once|upon|request|ticket|order|application|trigger|starts?)\b", lowered))
+    return bool(re.search(r"\b(when|after|before|once|upon|request|ticket|order|application|trigger|starts?|signs?|submits?|arrives?|receives?|requests?|calls?|emails?|contacts?|files?|books?|places?|sends?)\b", lowered))
 
 
 def extract_process(description: str, title: str = "") -> dict[str, Any]:
@@ -151,7 +154,7 @@ def extract_process(description: str, title: str = "") -> dict[str, Any]:
         if _is_exception(text):
             exceptions.append({
                 "id": "ex-" + uuid.uuid4().hex[:6],
-                "when": _wrap_label(text, 90),
+                "when": _wrap_label(text, 90).rstrip("."),
                 "handling": "Handle as described; confirm the owner and outcome.",
                 "step_id": steps[-1]["id"] if steps else "",
             })
@@ -294,14 +297,16 @@ def guided_model(title: str, trigger: str, steps_text: str, decisions_text: str 
         return [clean_input(x) for x in re.split(r"\n+", value or "") if clean_input(x)]
 
     steps = []
-    decision_lines = [x.lower() for x in lines(decisions_text)]
+    decision_lines = [x.lower().rstrip(".") for x in lines(decisions_text)]
     for text in lines(steps_text):
+        low = text.lower().rstrip(".")
+        matched = any(low == d or low in d or d in low for d in decision_lines if d)
         steps.append({
             "id": "st-" + uuid.uuid4().hex[:6],
             "text": _wrap_label(text, 140),
             "actor": _role(text),
             "system": _system(text),
-            "decision": text.lower() in decision_lines or _is_decision(text),
+            "decision": matched or _is_decision(text),
         })
     exceptions = [
         {"id": "ex-" + uuid.uuid4().hex[:6], "when": _wrap_label(text, 90), "handling": "Confirm the handling and owner.", "step_id": steps[-1]["id"] if steps else ""}
@@ -314,13 +319,16 @@ def guided_model(title: str, trigger: str, steps_text: str, decisions_text: str 
         open_questions.append("Where does someone make a decision or choose a branch?")
     if not exceptions:
         open_questions.append("What happens when the normal path fails or something is missing?")
+    def items(value: str) -> list[str]:
+        return [x for line in lines(value) for x in (clean_input(p) for p in re.split(r"\s*,\s*", line)) if x]
+
     return {
         "title": (title or "Untitled process").strip()[:120],
         "trigger": _wrap_label(clean_input(trigger), 140),
         "steps": steps,
         "exceptions": exceptions,
-        "roles": lines(roles_text) or sorted({s["actor"] for s in steps if s["actor"]}),
-        "systems": lines(systems_text) or sorted({s["system"] for s in steps if s["system"]}),
+        "roles": items(roles_text) or sorted({s["actor"] for s in steps if s["actor"]}),
+        "systems": items(systems_text) or sorted({s["system"] for s in steps if s["system"]}),
         "open_questions": open_questions,
         "source_text": "Guided intake",
     }

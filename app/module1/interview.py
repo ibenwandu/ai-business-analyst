@@ -85,6 +85,8 @@ def respond(state: dict[str, Any], text: str) -> dict[str, Any]:
 
     if stage == "trigger":
         a["trigger"] = said
+        if not a.get("title") or a.get("title") == "Process":
+            a["title"] = " ".join(said.split()[:8]).strip(" .,:;")
         s["stage"] = "steps"
         say("Got it. Now walk me through the main steps in order — one step per message. Say “done” when you have listed them all.")
         return s
@@ -143,7 +145,8 @@ def respond(state: dict[str, Any], text: str) -> dict[str, Any]:
             say("Building your workflow and outline now.")
             return s
         if len(said.strip(" .!?")) > 2:
-            updated, message, ok = extractor.apply_correction(model, said)
+            correction = re.sub(r"^(?:no|nope|not quite|actually|wait)[,:\s-]+", "", said, flags=re.I).strip()
+            updated, message, ok = extractor.apply_correction(model, correction or said)
             if ok:
                 s["model"] = updated
                 say("Updated: " + message + "\n\n" + _summary(updated) + "\n\nDoes it look right now? Say “yes” or tell me what else to fix.")

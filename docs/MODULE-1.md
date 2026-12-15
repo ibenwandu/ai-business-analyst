@@ -84,5 +84,5 @@ After intake, each step can be edited individually by typing or speaking a repla
 ## Known limits (Module 1 prototype)
 
 - The AI-led interviewer uses a local deterministic policy, not an external LLM; an LLM adapter is a later option.
-- No real human usability test has been recorded yet (automated + unit tests only).
+- No real **human** usability test yet. Three independent AI-tester pilot sessions were run (2 completed end-to-end, 1 partial due to wrap-up; see `USABILITY-MODULE-1-RESULTS.md`); 24 tests pass. A human test needs 3 first-time participants.
 - One process at a time; no SME interviews, anonymous review, owner sign-off or frozen baseline (full-product DoD).
