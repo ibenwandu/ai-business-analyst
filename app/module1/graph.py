@@ -1,0 +1,91 @@
+"""Small dependency-free SVG renderer for a Module 1 process model."""
+from __future__ import annotations
+
+import html
+import textwrap
+from typing import Any
+
+
+def _esc(value: str) -> str:
+    return html.escape(value or "", quote=True)
+
+
+def _lines(text: str, width: int = 54) -> list[str]:
+    return textwrap.wrap(text, width=width) or [""]
+
+
+def _node_svg(x: int, y: int, w: int, h: int, label: str, sub: str, kind: str = "step") -> str:
+    fill = "#ecfeff"
+    stroke = "#0891b2"
+    if kind == "trigger":
+        fill, stroke = "#ecfdf5", "#059669"
+    elif kind == "decision":
+        fill, stroke = "#fffbeb", "#d97706"
+    elif kind == "end":
+        fill, stroke = "#f8fafc", "#64748b"
+    lines = _lines(label, 48)
+    body = ""
+    start_y = y + 26
+    for i, line in enumerate(lines[:3]):
+        body += f'<text x="{x + 16}" y="{start_y + i * 16}" font-family="Inter, Segoe UI, sans-serif" font-size="12" font-weight="600" fill="#0f172a">{_esc(line)}</text>'
+    if sub:
+        body += f'<text x="{x + 16}" y="{y + h - 12}" font-family="Inter, Segoe UI, sans-serif" font-size="10" fill="#64748b">{_esc(sub[:70])}</text>'
+    badge = ""
+    if kind == "decision":
+        badge = f'<rect x="{x + w - 76}" y="{y + 8}" width="62" height="16" rx="8" fill="#fef3c7" stroke="#d97706"/><text x="{x + w - 45}" y="{y + 19}" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="700" fill="#92400e">DECISION</text>'
+    return f'<g><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>{body}{badge}</g>'
+
+
+def render_svg(model: dict[str, Any]) -> str:
+    steps = model.get("steps", [])
+    w, h = 560, 62
+    x = 44
+    top = 26
+    gap = 44
+    exceptions = model.get("exceptions", [])
+    ex_by_step: dict[str, list[dict[str, Any]]] = {}
+    for ex in exceptions:
+        ex_by_step.setdefault(ex.get("step_id") or "", []).append(ex)
+
+    rows = []
+    y = top
+    # Trigger
+    rows.append((y, "trigger", model.get("trigger", "Process starts"), "Trigger", ""))
+    y += h + gap
+    for i, step in enumerate(steps):
+        kind = "decision" if step.get("decision") else "step"
+        sub = " · ".join(v for v in [step.get("actor", ""), step.get("system", "")] if v) or "Step " + str(i + 1)
+        rows.append((y, kind, step.get("text", ""), sub, step.get("id", "")))
+        y += h + gap
+    rows.append((y, "end", "End", "Process complete", ""))
+    total_h = y + h + 40
+
+    parts = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 {total_h}" width="100%" role="img" aria-label="Process workflow">',
+             '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b"/></marker>',
+             '<marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#a855f7"/></marker></defs>',
+             '<rect width="900" height="%d" fill="#ffffff"/>' % total_h]
+    for idx, (yy, kind, label, sub, step_id) in enumerate(rows):
+        parts.append(_node_svg(x, yy, w, h, label, sub, kind))
+        if idx < len(rows) - 1:
+            next_y = rows[idx + 1][0]
+            parts.append(f'<line x1="{x + w / 2}" y1="{yy + h}" x2="{x + w / 2}" y2="{next_y}" stroke="#64748b" stroke-width="1.5" marker-end="url(#arrow)"/>')
+        exs = ex_by_step.get(step_id, []) if step_id else ex_by_step.get("", [])
+        if exs:
+            off = 0
+            for ex in exs[:2]:
+                ex_y = yy + off
+                parts.append(f'<line x1="{x + w}" y1="{yy + h / 2}" x2="650" y2="{ex_y + 26}" stroke="#a855f7" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-dash)"/>')
+                parts.append(f'<rect x="650" y="{ex_y}" width="210" height="52" rx="8" fill="#faf5ff" stroke="#a855f7" stroke-width="1.2"/>')
+                for j, line in enumerate(_lines(ex.get("when", "Exception"), 34)[:2]):
+                    parts.append(f'<text x="662" y="{ex_y + 21 + j * 14}" font-family="Inter, Segoe UI, sans-serif" font-size="9.5" fill="#581c87">{_esc(line)}</text>')
+                off += 58
+    parts.append('</svg>')
+    return "\n".join(parts)
+
+
+def standalone_html(model: dict[str, Any]) -> str:
+    svg = render_svg(model)
+    title = _esc(model.get("title", "Process"))
+    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} — workflow</title>
+<style>body{{margin:0;background:#f8fafc;color:#0f172a;font-family:Inter,Segoe UI,sans-serif}}main{{max-width:960px;margin:0 auto;padding:32px 24px}}h1{{font-size:24px;margin:0 0 4px}}p{{color:#64748b;margin:0 0 24px}}.card{{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}}</style></head>
+<body><main><h1>{title}</h1><p>Generated by AI Business Analyst — Module 1</p><div class="card">{svg}</div></main></body></html>"""

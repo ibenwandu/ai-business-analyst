@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ s.title }} — Module 1{% endblock %}
+{% block content %}
+<style>
+  .m1s { max-width:1180px; }
+  .m1s .head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:16px; flex-wrap:wrap; }
+  .m1s h1 { font-size:24px; margin:0 0 4px; }
+  .m1s .meta { color:#64748b; font-size:13px; }
+  .m1s .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .m1s select, .m1s a.btn, .m1s button { border-radius:9px; border:1px solid #cbd5e1; background:#fff; color:#0f172a; padding:8px 12px; font:inherit; font-size:13px; text-decoration:none; cursor:pointer; }
+  .m1s a.btn.primary, .m1s button.primary { background:#0e7490; color:#fff; border-color:#0e7490; font-weight:700; }
+  .m1s .grid { display:grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap:16px; align-items:start; }
+  @media (max-width: 900px) { .m1s .grid { grid-template-columns: 1fr; } }
+  .m1s .card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:18px; }
+  .m1s .card h2 { font-size:14px; text-transform:uppercase; letter-spacing:.04em; color:#475569; margin:0 0 12px; }
+  .m1s .graph { overflow:auto; }
+  .m1s .outline { margin:0; padding-left:22px; }
+  .m1s .outline li { margin:0 0 13px; line-height:1.4; }
+  .m1s .outline li .who { display:block; color:#64748b; font-size:12px; margin-top:2px; }
+  .m1s details.edit { margin-top:6px; }
+  .m1s details.edit summary { color:#0e7490; cursor:pointer; font-size:12px; }
+  .m1s details.edit form { display:flex; gap:6px; margin-top:6px; }
+  .m1s details.edit input { flex:1; border:1px solid #cbd5e1; border-radius:7px; padding:6px 8px; font:inherit; font-size:12px; }
+  .m1s details.edit button { padding:6px 9px; font-size:12px; }
+  .m1s .mic { background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; border-radius:7px; padding:6px 9px; font-size:12px; cursor:pointer; }
+  .m1s .trigger { background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; padding:10px 12px; font-size:13px; margin-bottom:16px; }
+  .m1s .q { margin:12px 0 0; padding-left:18px; color:#92400e; font-size:13px; }
+  .m1s .ex { border-left:3px solid #a855f7; padding:6px 0 6px 10px; margin:8px 0; font-size:13px; }
+  .m1s .ex small { display:block; color:#64748b; margin-top:2px; }
+  .m1s .chat { grid-column:1 / -1; }
+  .m1s .msgs { max-height:260px; overflow:auto; margin:0 0 12px; padding:0; list-style:none; }
+  .m1s .msgs li { margin:0 0 8px; font-size:13px; line-height:1.4; padding:9px 11px; border-radius:9px; max-width:85%; }
+  .m1s .msgs .user { margin-left:auto; background:#e0f2fe; }
+  .m1s .msgs .system { background:#f8fafc; border:1px solid #e2e8f0; }
+  .m1s .msgs .at { display:block; font-size:10px; color:#94a3b8; margin-top:3px; }
+  .m1s .correct { display:flex; gap:8px; }
+  .m1s .correct input { flex:1; border:1px solid #cbd5e1; border-radius:9px; padding:10px 12px; font:inherit; }
+  .m1s .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .m1s .chips button { font-size:11px; padding:5px 8px; color:#155e75; background:#ecfeff; border-color:#a5f3fc; }
+  .m1s .versions { margin-top:12px; font-size:12px; color:#64748b; }
+  .m1s .versions a { color:#0e7490; }
+  .m1s .ro { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:10px 12px; font-size:12px; color:#92400e; margin-bottom:12px; }
+</style>
+<div class="m1s">
+  <div class="head">
+    <div><h1>{{ s.title }}</h1><div class="meta">Version {{ snap.version }} · {{ snap.created_at[:10] }} · {{ snap.summary }}</div></div>
+    <div class="toolbar">
+      <select onchange="location.href='/m1/{{ s.id }}?v='+this.value">
+        {% for ver in versions %}<option value="{{ ver.version }}" {% if ver.version == snap.version %}selected{% endif %}>v{{ ver.version }} — {{ ver.created_at[:10] }}</option>{% endfor %}
+      </select>
+      <a class="btn" href="/m1/{{ s.id }}/export.html?v={{ snap.version }}">Export visual</a>
+      <a class="btn" href="/m1/{{ s.id }}/export.json?v={{ snap.version }}">Export JSON</a>
+      <a class="btn primary" href="/m1">New process</a>
+    </div>
+  </div>
+  {% if not latest %}<div class="ro">You are viewing an older version. <a href="/m1/{{ s.id }}">Return to current</a> to make corrections.</div>{% endif %}
+  <div class="grid">
+    <section class="card">
+      <h2>Workflow</h2>
+      <div class="graph">{{ svg|safe }}</div>
+    </section>
+    <section class="card">
+      <h2>Step-wise outline</h2>
+      <div class="trigger"><strong>Trigger:</strong> {{ model.trigger }}</div>
+      <ol class="outline">
+        {% for step in model.steps %}
+        <li><strong>{{ step.text }}</strong>{% if step.actor or step.system %}<span class="who">{{ step.actor or 'Actor not stated' }}{% if step.system %} · {{ step.system }}{% endif %}{% if step.decision %} · decision{% endif %}</span>{% endif %}
+          <details class="edit"><summary>Edit this step</summary>
+            <form method="post" action="/m1/{{ s.id }}/step/{{ step.id }}">
+              <input name="text" value="{{ step.text }}" required>
+              <button type="submit">Save</button>
+              <button type="button" class="mic" data-target="step-{{ step.id }}">🎙</button>
+            </form></details></li>
+        {% endfor %}
+      </ol>
+      {% if model.exceptions %}
+      <h2 style="margin-top:18px;">Exceptions</h2>
+      {% for ex in model.exceptions %}<div class="ex"><strong>{{ ex.when }}</strong><small>{{ ex.handling }}</small></div>{% endfor %}
+      {% endif %}
+      {% if model.open_questions %}
+      <h2 style="margin-top:18px;">Open questions</h2>
+      <ul class="q">{% for q in model.open_questions %}<li>{{ q }}</li>{% endfor %}</ul>
+      {% endif %}
+      <div class="versions">Versions: {% for ver in versions %}<a href="/m1/{{ s.id }}?v={{ ver.version }}">v{{ ver.version }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div>
+    </section>
+    <section class="card chat">
+      <h2>Correct it in plain language</h2>
+      <ul class="msgs">
+        {% for m in s.messages %}
+        <li class="{{ m.role }}">{{ m.text }}<span class="at">v{{ m.version }} · {{ m.at[11:16] }}</span></li>
+        {% endfor %}
+      </ul>
+      {% if latest %}
+      <form class="correct" method="post" action="/m1/{{ s.id }}/correct">
+        <input name="text" required placeholder="e.g. rename step 2 to Finance checks the invoice" autocomplete="off">
+        <button class="primary" type="submit">Apply</button>
+      </form>
+      <div class="chips">
+        <button type="button" onclick="document.querySelector('.correct input').value='rename step 1 to Receive the request'">rename step</button>
+        <button type="button" onclick="document.querySelector('.correct input').value='add step after step 2: Manager approves'">add step</button>
+        <button type="button" onclick="document.querySelector('.correct input').value='add exception when the receipt is missing'">add exception</button>
+        <button type="button" onclick="document.querySelector('.correct input').value='set trigger to A new invoice arrives'">set trigger</button>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+</div>
+<script>
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  document.querySelectorAll(".mic").forEach(btn => {
+    if (!SR) { btn.disabled = true; btn.title = "Voice needs Chrome/Edge"; return; }
+    btn.addEventListener("click", () => {
+      const form = btn.closest("form");
+      const input = form ? form.querySelector("input[name=text]") : null;
+      if (!input) return;
+      const rec = new SR(); rec.lang = "en-CA"; rec.interimResults = false;
+      btn.textContent = "⏹";
+      rec.onresult = (e) => { input.value = e.results[0][0].transcript.trim(); };
+      rec.onend = () => { btn.textContent = "🎙"; };
+      rec.start();
+    });
+  });
+})();
+</script>
+{% endblock %}

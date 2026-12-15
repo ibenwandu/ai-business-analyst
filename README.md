@@ -26,6 +26,17 @@ The demo ships with two unrelated processes:
 
 If a second industry needs a code change, the architecture has failed.
 
+## Module 1 — describe → visualize → correct
+
+Module 1 is the user/team-led slice of the product: describe a process in text or browser speech, get a step-wise outline and a graphical workflow, correct it in plain language, and export the current version.
+
+- `/m1` — start a process
+- `/m1/<session>` — outline, graph, correction chat, version history
+- `/m1/<session>/export.json` — structured process model
+- `/m1/<session>/export.html` — standalone visual
+
+See [docs/MODULE-1.md](docs/MODULE-1.md). The deterministic extractor is deliberately conservative; an LLM adapter is the next layer, not a requirement for the first slice.
+
 ## Run the demo
 
     python -m venv .venv

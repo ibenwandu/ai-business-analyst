@@ -1,0 +1,126 @@
+"""FastAPI routes for Module 1."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.templating import Jinja2Templates
+from pathlib import Path
+
+from app.module1 import extractor, graph, store
+
+ROOT = Path(__file__).resolve().parent.parent
+templates = Jinja2Templates(directory=str(ROOT / "templates"))
+router = APIRouter(prefix="/m1", tags=["module1"])
+
+
+@router.get("", response_class=HTMLResponse)
+@router.get("/", response_class=HTMLResponse)
+def home(request: Request):
+    return templates.TemplateResponse(request, "module1_home.html", {"sessions": store.all_sessions()})
+
+
+@router.post("")
+def create(title: str = Form(""), description: str = Form(...)):
+    model = extractor.extract_process(description, title)
+    session = store.create(title or model["title"], model)
+    return RedirectResponse(f"/m1/{session['id']}", status_code=303)
+
+
+@router.get("/guided", response_class=HTMLResponse)
+def guided_form(request: Request):
+    return templates.TemplateResponse(request, "module1_guided.html", {})
+
+
+@router.post("/guided")
+def guided_create(
+    title: str = Form(""),
+    trigger: str = Form(...),
+    steps: str = Form(...),
+    decisions: str = Form(""),
+    exceptions: str = Form(""),
+    roles: str = Form(""),
+    systems: str = Form(""),
+):
+    model = extractor.guided_model(title, trigger, steps, decisions, exceptions, roles, systems)
+    session = store.create(title or model["title"], model)
+    return RedirectResponse(f"/m1/{session['id']}", status_code=303)
+
+
+@router.get("/{sid}", response_class=HTMLResponse)
+def session_page(request: Request, sid: str, v: int = 0):
+    session = store.get(sid)
+    if not session:
+        return RedirectResponse("/m1", status_code=303)
+    version = int(v or session["current_version"])
+    snap = next((x for x in session["versions"] if int(x["version"]) == version), session["versions"][-1])
+    latest = version == int(session["current_version"])
+    return templates.TemplateResponse(request, "module1_session.html", {
+        "s": session,
+        "snap": snap,
+        "model": snap["model"],
+        "svg": graph.render_svg(snap["model"]),
+        "latest": latest,
+        "versions": session["versions"],
+    })
+
+
+@router.post("/{sid}/step/{step_id}")
+def edit_step(sid: str, step_id: str, text: str = Form(...)):
+    session = store.get(sid)
+    if not session:
+        return RedirectResponse("/m1", status_code=303)
+    current = next(x for x in session["versions"] if int(x["version"]) == int(session["current_version"]))["model"]
+    import copy
+    model = copy.deepcopy(current)
+    step = next((s for s in model["steps"] if s["id"] == step_id), None)
+    if not step:
+        return RedirectResponse(f"/m1/{sid}", status_code=303)
+    step["text"] = text.strip()[:140]
+    step["actor"] = extractor._role(step["text"])
+    step["system"] = extractor._system(step["text"])
+    model["roles"] = sorted({s["actor"] for s in model["steps"] if s["actor"]})
+    model["systems"] = sorted({s["system"] for s in model["steps"] if s["system"]})
+    store.add_version(sid, model, "Edited one step individually.", text.strip(), "Updated that step.")
+    return RedirectResponse(f"/m1/{sid}", status_code=303)
+
+
+@router.post("/{sid}/correct")
+def correct(sid: str, text: str = Form(...)):
+    session = store.get(sid)
+    if not session:
+        return RedirectResponse("/m1", status_code=303)
+    current = next(x for x in session["versions"] if int(x["version"]) == int(session["current_version"]))["model"]
+    model, message, ok = extractor.apply_correction(current, text)
+    if ok:
+        store.add_version(sid, model, message, text.strip(), message)
+    else:
+        # Keep the failed request visible without creating a version.
+        state = store.load()
+        state["sessions"][sid]["messages"].append({"role": "user", "text": text.strip(), "at": extractor._now(), "version": int(session["current_version"])})
+        state["sessions"][sid]["messages"].append({"role": "system", "text": message, "at": extractor._now(), "version": int(session["current_version"])})
+        store.save(state)
+    return RedirectResponse(f"/m1/{sid}#correct", status_code=303)
+
+
+@router.get("/{sid}/export.json")
+def export_json(sid: str, v: int = 0):
+    session = store.get(sid)
+    if not session:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    version = int(v or session["current_version"])
+    snap = next((x for x in session["versions"] if int(x["version"]) == version), session["versions"][-1])
+    return Response(
+        __import__("json").dumps({"session": sid, "version": version, "process": snap["model"]}, indent=2),
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{sid}-v{version}.json"'},
+    )
+
+
+@router.get("/{sid}/export.html")
+def export_html(sid: str, v: int = 0):
+    session = store.get(sid)
+    if not session:
+        return HTMLResponse("Not found", status_code=404)
+    version = int(v or session["current_version"])
+    snap = next((x for x in session["versions"] if int(x["version"]) == version), session["versions"][-1])
+    return HTMLResponse(graph.standalone_html(snap["model"]))

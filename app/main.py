@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from app.extract import extract_claims
+from app.module1.routes import router as module1_router
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -28,6 +29,7 @@ STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
 STATE_FILE = STATE_DIR / "state.json"
 
 app = FastAPI(title="AI Business Analyst")
+app.include_router(module1_router)
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
 
