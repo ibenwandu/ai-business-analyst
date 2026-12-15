@@ -1,11 +1,17 @@
 {% extends "base.html" %}{% block title %}AI Business Analyst{% endblock %}
 {% block content %}
 <section class="hero">
-  <div class="eyebrow">Industry-agnostic · synthetic demo</div>
+  <div class="eyebrow">Industry-agnostic · local workspace</div>
   <h1>Turn how work actually happens into a signed, AI-ready record.</h1>
-  <p>Pick an example operation. Each one uses the same engine, schema and review lifecycle — only the industry pack changes.</p>
-  <div class="actions"><a class="btn" href="/new">Document a new process</a></div>
+  <p>Document a process your team knows, or open a clearly marked synthetic example from the Examples page. This workspace starts empty — only processes you create appear here.</p>
+  <div class="actions">
+    <a class="btn" href="/new">Document a new process</a>
+    <a class="btn secondary" href="/examples">See examples</a>
+    <a class="btn secondary" href="/guide">User guide</a>
+  </div>
 </section>
+{% if cards %}
+<h2 style="font-size:18px;margin:22px 0 8px">Your processes</h2>
 <div class="grid">
 {% for c in cards %}
   <article class="card">
@@ -24,8 +30,10 @@
   </article>
 {% endfor %}
 </div>
+{% else %}
 <div class="card" style="margin-top:22px">
-  <h3>What the demo proves</h3>
-  <p class="muted">The same build documents a service operation and a finance approval flow without a code fork. The output is a signed artefact — not a transcript, not a contradiction show.</p>
+  <h3>No processes in this workspace yet</h3>
+  <p class="muted">Start with <a href="/new">Document a new process</a>. If you want to see the workflow first, open a clearly marked synthetic example from <a href="/examples">Examples</a> — nothing there is client data.</p>
 </div>
+{% endif %}
 {% endblock %}

@@ -19,7 +19,7 @@ The contradiction handling is a mechanism. **The deliverable is the signed artef
 
 The core schema is generic: process, trigger, actor/role, step, decision, exception, handoff, system, input/output, timing, variant, evidence, artefact. Industry packs only change terminology, roles and sample templates.
 
-The demo ships with two unrelated processes:
+The open-source build ships with two unrelated **synthetic examples** (fictional, not client data):
 
 - **Service request to close-out** — service operations pack
 - **Invoice approval and payment** — finance approvals pack
@@ -51,7 +51,7 @@ This is a **single-user localhost demo**, not a hosted service. Keep it on `127.
 - **Human usability test is still open.** Three independent AI-tester sessions were run (2 completed end-to-end); the human protocol is in `docs/USABILITY-MODULE-1.md`.
 - Full red-team report and residual risks: [docs/RED-TEAM.md](docs/RED-TEAM.md). LLM adapters: [docs/LLM-ADAPTERS.md](docs/LLM-ADAPTERS.md).
 
-## Run the demo
+## Run it locally
 
     python -m venv .venv
     .venv\Scripts\activate
@@ -64,7 +64,7 @@ To keep the demo state inside a particular directory:
 
 Open http://127.0.0.1:8900
 
-The demo is synthetic. No client data is included.
+The examples are synthetic. No client data is included.
 
 ## What is in v0.1
 
@@ -78,7 +78,7 @@ The demo is synthetic. No client data is included.
 - Owner decision queue and sign-off
 - Draft/signed artefact page and process JSON
 - Local persistent state at `~/.aiba/state.json` by default; set `AIBA_STATE_DIR` to relocate it
-- State survives restart; **Reset demo** reseeds the fixtures
+- State survives restart; **Reset workspace** clears your processes (synthetic examples are on a separate Examples page)
 
 ## The DoD
 

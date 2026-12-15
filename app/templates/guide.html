@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block title %}User guide{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">User guide</div>
+  <h1>How to use the workspace</h1>
+  <p>Two ways in: <strong>Module 1</strong> for a fast process description → workflow, or the full workspace for the six-question SME, review, decision and sign-off lifecycle. This workspace starts empty; examples live on a separate, clearly labelled page.</p>
+  <div class="actions"><a class="btn" href="/new">Document a new process</a><a class="btn secondary" href="/m1">Open Module 1</a><a class="btn secondary" href="/examples">Examples</a></div>
+</section>
+<div class="grid">
+  <article class="card"><h2>1 · Describe the process</h2><p>Use <a href="/new">Document a new process</a> for the full workspace, or <a href="/m1">Module 1</a> to go straight to a step-wise outline and workflow. Module 1 accepts typed text, guided fields, or browser speech; you can also connect your own LLM from a closed allow-list.</p></article>
+  <article class="card"><h2>2 · Capture the SMEs</h2><p>In the full workspace, each SME answers the same six questions separately. Answers become traceable claims; divergent accounts become open points rather than silent edits.</p></article>
+  <article class="card"><h2>3 · Reconcile and review</h2><p>Review the claims, the open points and the anonymous review pack. The process owner decides the real disagreements — the tool never invents a decision.</p></article>
+  <article class="card"><h2>4 · Sign and export</h2><p>The owner signs version 1.0. Export the process guide, decision table, exception list, process JSON, or the Module 1 text/HTML/JSON outputs.</p></article>
+</div>
+<div class="card" style="margin-top:18px"><h3>Examples vs your workspace</h3><p class="muted">The two example processes are fictional, synthetic demonstrations. They are never listed as your workspace processes and every example page is labelled <strong>Synthetic example — not client data</strong>. Use <strong>Reset workspace</strong> in the top bar to clear your workspace back to empty.</p></div>
+{% endblock %}

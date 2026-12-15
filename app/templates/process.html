@@ -2,7 +2,7 @@
 {% block content %}
 <div class="actions" style="margin-top:0"><a class="link" href="/">← all processes</a></div>
 <div class="hero" style="padding-top:14px">
-  <div class="eyebrow">{{ pack.name }} · example process</div>
+  <div class="eyebrow">{% if p.example %}Synthetic example — not a client process{% else %}{{ pack.name }}{% endif %}</div>
   <h1 style="font-size:clamp(28px,4vw,42px)">{{ p.title }}</h1>
   <p>{{ p.description }}</p>
   <div class="meta">

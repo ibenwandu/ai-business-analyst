@@ -32,13 +32,23 @@ def test_home_health_and_both_processes():
     assert client.get("/health").json()["ok"] is True
     home = client.get("/")
     assert home.status_code == 200
-    assert b"Service request to close-out" in home.content
-    assert b"Invoice approval and payment" in home.content
+    # Synthetic examples live on /examples, never in the workspace home.
+    assert b"Service request to close-out" not in home.content
+    assert b"Invoice approval and payment" not in home.content
+    examples = client.get("/examples")
+    assert examples.status_code == 200
+    assert b"Service request to close-out" in examples.content
+    assert b"Invoice approval and payment" in examples.content
+    assert b"Synthetic example" in examples.content
     for pid in ("service-request", "invoice-approval"):
-        assert client.get(f"/process/{pid}").status_code == 200
+        page = client.get(f"/process/{pid}")
+        assert page.status_code == 200
+        assert b"Synthetic example" in page.content
         assert client.get(f"/process/{pid}/board").status_code == 200
         assert client.get(f"/process/{pid}/review").status_code == 200
         assert client.get(f"/process/{pid}/owner").status_code == 200
+    guide = client.get("/guide")
+    assert guide.status_code == 200 and b"User guide" in guide.content
 
 
 def test_review_pack_has_no_sme_names():

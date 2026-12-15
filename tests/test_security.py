@@ -56,3 +56,18 @@ def test_oversized_post_is_refused():
     big = "x" * 270000
     r = client.post("/m1/llm/clear", content=big, headers={"Content-Type": "application/x-www-form-urlencoded"})
     assert r.status_code == 413
+
+
+def test_reset_works_from_same_origin_and_clears_workspace():
+    client = TestClient(app)
+    r = client.post("/reset", headers={"Origin": "http://127.0.0.1:8900"}, follow_redirects=False)
+    assert r.status_code == 303
+    home = client.get("/")
+    assert b"Service request to close-out" not in home.content
+    assert b"No processes in this workspace yet" in home.content
+
+
+def test_reset_accepts_null_origin_only_for_same_origin_fetch():
+    client = TestClient(app)
+    assert client.post("/reset", headers={"Origin": "null", "Sec-Fetch-Site": "cross-site"}, follow_redirects=False).status_code == 403
+    assert client.post("/reset", headers={"Origin": "null", "Sec-Fetch-Site": "same-origin"}, follow_redirects=False).status_code == 303

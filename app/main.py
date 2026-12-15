@@ -37,7 +37,9 @@ async def security_guard(request, call_next):
     """Local-demo hardening: same-origin POSTs, a small body cap, safe headers, no cross-site reads."""
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         origin = (request.headers.get("origin") or "").strip()
-        if origin and not re.match(r"^http://(?:127\.0\.0\.1|localhost)(?::\d+)?$", origin):
+        same_origin = bool(re.match(r"^http://(?:127\.0\.0\.1|localhost)(?::\d+)?$", origin))
+        # Browsers can send "Origin: null" for same-origin form posts when referrer policy is strict.
+        if origin and not same_origin and not (origin == "null" and request.headers.get("sec-fetch-site") == "same-origin"):
             return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
         try:
             if int(request.headers.get("content-length") or 0) > 262144:
@@ -47,7 +49,7 @@ async def security_guard(request, call_next):
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
-    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     return response
 
@@ -76,9 +78,12 @@ def load_pack(process: dict) -> dict:
 
 
 def _seed() -> dict:
+    """Seed the two SYNTHETIC examples so they can be opened from /examples.
+    They are marked example=True and are NOT shown in the workspace home."""
     processes = {}
     for path in sorted(EXAMPLES.glob("*.json")):
         p = _read_json(path)
+        p["example"] = True
         processes[p["id"]] = p
     return {"processes": processes}
 
@@ -90,6 +95,11 @@ def load_state() -> dict:
     if STATE_FILE.exists():
         try:
             _CURRENT = _read_json(STATE_FILE)
+            # Old state files may have seeded examples without the marker; always mark them.
+            example_ids = {p.stem for p in EXAMPLES.glob("*.json")}
+            for pid, proc in (_CURRENT.get("processes") or {}).items():
+                if pid in example_ids:
+                    proc["example"] = True
             return _CURRENT
         except (OSError, ValueError):
             pass
@@ -249,9 +259,25 @@ def home(request: Request):
     s = state()
     cards = []
     for p in s["processes"].values():
+        if p.get("example"):
+            continue
         pack = load_pack(p)
         cards.append({"p": p, "pack": pack})
     return templates.TemplateResponse(request, "index.html", {"cards": cards})
+
+
+@app.get("/examples", response_class=HTMLResponse)
+def examples(request: Request):
+    rows = []
+    for path in sorted(EXAMPLES.glob("*.json")):
+        p = _read_json(path)
+        rows.append({"p": p, "pack": load_pack({"industry_pack": p.get("industry_pack", "")})})
+    return templates.TemplateResponse(request, "examples.html", {"rows": rows})
+
+
+@app.get("/guide", response_class=HTMLResponse)
+def guide(request: Request):
+    return templates.TemplateResponse(request, "guide.html", {})
 
 
 @app.get("/process/{pid}", response_class=HTMLResponse)
@@ -398,11 +424,7 @@ def sign(pid: str, name: str = Form(...)):
 
 @app.post("/reset")
 def reset():
-    processes = {}
-    for path in sorted(EXAMPLES.glob("*.json")):
-        p = _read_json(path)
-        processes[p["id"]] = p
-    save_state({"processes": processes})
+    save_state(_seed())
     return RedirectResponse("/", status_code=303)
 
 
