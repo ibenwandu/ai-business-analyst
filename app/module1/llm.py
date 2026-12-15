@@ -158,8 +158,8 @@ def complete(system: str, user: str, *, max_tokens: int = 700) -> str:
             parts = data.get("content", [])
             text = "".join(str(p.get("text", "")) for p in parts if isinstance(p, dict) and p.get("type") == "text")
         elif provider == "google":
-            url = base + "/models/" + model + ":generateContent?key=" + key
-            data = _post_json(url, {"Content-Type": "application/json"},
+            url = base + "/models/" + model + ":generateContent"
+            data = _post_json(url, {"Content-Type": "application/json", "x-goog-api-key": key},
                               {"systemInstruction": {"parts": [{"text": system}]},
                                "contents": [{"role": "user", "parts": [{"text": user}]}],
                                "generationConfig": {"temperature": 0.2, "maxOutputTokens": max_tokens}})

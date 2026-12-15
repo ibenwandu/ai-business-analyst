@@ -16,8 +16,9 @@ from typing import Any
 from app.extract import extract_claims
 from app.module1.routes import router as module1_router
 
-from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -28,7 +29,28 @@ _CURRENT: dict | None = None
 STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
 STATE_FILE = STATE_DIR / "state.json"
 
-app = FastAPI(title="AI Business Analyst")
+app = FastAPI(title="AI Business Analyst", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+@app.middleware("http")
+async def security_guard(request, call_next):
+    """Local-demo hardening: same-origin POSTs, a small body cap, safe headers, no cross-site reads."""
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+        origin = (request.headers.get("origin") or "").strip()
+        if origin and not re.match(r"^http://(?:127\.0\.0\.1|localhost)(?::\d+)?$", origin):
+            return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
+        try:
+            if int(request.headers.get("content-length") or 0) > 262144:
+                return JSONResponse({"error": "request body too large"}, status_code=413)
+        except ValueError:
+            return JSONResponse({"error": "invalid content-length"}, status_code=400)
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
+    return response
+
 app.include_router(module1_router)
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
 templates = Jinja2Templates(directory=ROOT / "app" / "templates")
@@ -38,8 +60,19 @@ def _read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def pack_ids() -> set[str]:
+    return {p.stem for p in PACKS.glob("*.json")}
+
+
 def load_pack(process: dict) -> dict:
-    return _read_json(PACKS / (process["industry_pack"] + ".json"))
+    """Only an id from packs/*.json is accepted; a tampered state value falls back safely."""
+    valid = pack_ids()
+    pid = str(process.get("industry_pack") or "")
+    if pid not in valid:
+        pid = sorted(valid)[0] if valid else ""
+    if not pid:
+        return {"name": "Unknown pack", "id": "", "terminology": {}}
+    return _read_json(PACKS / (pid + ".json"))
 
 
 def _seed() -> dict:
@@ -84,7 +117,7 @@ def state() -> dict:
 def process_or_404(pid: str) -> dict:
     p = state()["processes"].get(pid)
     if not p:
-        raise KeyError(pid)
+        raise HTTPException(status_code=404, detail="process not found")
     return p
 
 
@@ -198,8 +231,11 @@ def new_process(request: Request):
 
 @app.post('/new')
 def create_process(title: str = Form(...), industry_pack: str = Form(...), description: str = Form(''), owner_name: str = Form(...), sme_names: str = Form('')):
+    if industry_pack not in pack_ids():
+        raise HTTPException(status_code=400, detail="unknown industry pack")
+    title, description, owner_name, sme_names = title[:160], description[:20000], owner_name[:120], sme_names[:2000]
     s = state()
-    pid = slugify(title) + '-' + uuid.uuid4().hex[:6]
+    pid = slugify(title) + '-' + uuid.uuid4().hex[:16]
     names = [n.strip() for n in sme_names.splitlines() if n.strip()] or ['SME 1', 'SME 2', 'SME 3']
     smes = [{'id': 'sme-' + slugify(n) + '-' + str(i), 'name': n, 'role': 'Subject-matter expert', 'tenure': '', 'coverage': 0, 'readback': 'Not started', 'last_seen': ''} for i, n in enumerate(names)]
     interviews = [{'sme_id': sme['id'], 'area': area, 'question': q, 'answer': '', 'basis': 'did', 'status': 'unanswered'} for sme in smes for area, q in QUESTION_BANK]
@@ -238,10 +274,10 @@ def interview(request: Request, pid: str, sid: str, q: int = 0):
     pack = load_pack(p)
     sme = next((s for s in p["smes"] if s["id"] == sid), None)
     if sme is None:
-        raise KeyError(sid)
+        raise HTTPException(status_code=404, detail="SME not found")
     items = [qa for qa in p["interviews"] if qa["sme_id"] == sid]
     if not items:
-        raise KeyError(sid)
+        raise HTTPException(status_code=404, detail="no interview items")
     q = max(0, min(q, len(items) - 1))
     item = items[q]
     return templates.TemplateResponse(request, "interview.html", {

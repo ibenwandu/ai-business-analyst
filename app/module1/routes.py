@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
+from functools import wraps
 from pathlib import Path
 from urllib.parse import quote
 
@@ -14,6 +15,14 @@ templates = Jinja2Templates(directory=str(ROOT / "templates"))
 router = APIRouter(prefix="/m1", tags=["module1"])
 
 
+def serialized(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        with store.LOCK:
+            return fn(*args, **kwargs)
+    return wrapper
+
+
 @router.get("", response_class=HTMLResponse)
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request):
@@ -21,7 +30,9 @@ def home(request: Request):
 
 
 @router.post("")
+@serialized
 def create(title: str = Form(""), description: str = Form(...)):
+    title, description = title[:120], description[:20000]
     model = llm.extract_process_llm(description, title) if llm.status()["configured"] else extractor.extract_process(description, title)
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
@@ -54,6 +65,7 @@ def guided_form(request: Request):
 
 
 @router.post("/guided")
+@serialized
 def guided_create(
     title: str = Form(""),
     trigger: str = Form(...),
@@ -63,12 +75,13 @@ def guided_create(
     roles: str = Form(""),
     systems: str = Form(""),
 ):
-    model = extractor.guided_model(title, trigger, steps, decisions, exceptions, roles, systems)
+    model = extractor.guided_model(title[:120], trigger[:2000], steps[:6000], decisions[:4000], exceptions[:4000], roles[:2000], systems[:2000])
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
 
 
 @router.get("/ai")
+@serialized
 def ai_start():
     s = interview_store.create()
     return RedirectResponse(f"/m1/ai/{s['id']}", status_code=303)
@@ -83,7 +96,9 @@ def ai_page(request: Request, iid: str):
 
 
 @router.post("/ai/{iid}/answer")
+@serialized
 def ai_answer(iid: str, text: str = Form(...)):
+    text = text[:4000]
     s = interview_store.get(iid)
     if not s:
         return RedirectResponse("/m1/ai", status_code=303)
@@ -99,6 +114,7 @@ def ai_answer(iid: str, text: str = Form(...)):
 
 
 @router.post("/ai/{iid}/restart")
+@serialized
 def ai_restart(iid: str):
     old = interview_store.get(iid)
     s = interview_store.create((old or {}).get("answers", {}).get("title", ""))
@@ -124,7 +140,9 @@ def session_page(request: Request, sid: str, v: int = 0):
 
 
 @router.post("/{sid}/step/{step_id}")
+@serialized
 def edit_step(sid: str, step_id: str, text: str = Form(...)):
+    text = text[:500]
     session = store.get(sid)
     if not session:
         return RedirectResponse("/m1", status_code=303)
@@ -144,7 +162,9 @@ def edit_step(sid: str, step_id: str, text: str = Form(...)):
 
 
 @router.post("/{sid}/correct")
+@serialized
 def correct(sid: str, text: str = Form(...)):
+    text = text[:1000]
     session = store.get(sid)
     if not session:
         return RedirectResponse("/m1", status_code=303)

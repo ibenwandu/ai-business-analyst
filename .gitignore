@@ -4,3 +4,11 @@ __pycache__/
 var/
 .pytest_cache/
 *.tmp
+
+.env
+.env.*
+.aiba*
+llm.json
+state.json
+tmp/
+*.tmp

@@ -35,7 +35,7 @@ def _save(data: dict[str, Any]) -> None:
 
 def create(title: str = "") -> dict[str, Any]:
     data = _load()
-    iid = "ai-" + uuid.uuid4().hex[:10]
+    iid = "ai-" + uuid.uuid4().hex[:16]
     s = interview.start(title)
     s.update({"id": iid, "created_at": session_store._now(), "title": title.strip() or "Process"})
     data["interviews"][iid] = s

@@ -223,7 +223,7 @@ def apply_correction(model: dict[str, Any], text: str) -> tuple[dict[str, Any], 
     if add:
         after = int(add.group(1)) if add.group(1) else len(m["steps"])
         value = _clean(add.group(2))
-        step = {"id": "st-" + uuid.uuid4().hex[:6], "text": value, "actor": _role(value), "system": _system(value), "decision": _is_decision(value)}
+        step = {"id": "st-" + uuid.uuid4().hex[:6], "text": _wrap_label(value, 500), "actor": _role(value), "system": _system(value), "decision": _is_decision(value)}
         m["steps"].insert(max(0, min(after, len(m["steps"]))), step)
         return m, f"Added step after {after}.", True
 

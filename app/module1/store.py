@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Any
 
 STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
 STATE_FILE = STATE_DIR / "module1.json"
+LOCK = threading.RLock()
 
 
 def _now() -> str:
@@ -45,10 +47,10 @@ def save(state: dict[str, Any]) -> None:
 
 def create(title: str, model: dict[str, Any]) -> dict[str, Any]:
     state = load()
-    sid = "m1-" + _slug(title) + "-" + uuid.uuid4().hex[:6]
+    sid = "m1-" + _slug(title) + "-" + uuid.uuid4().hex[:16]
     session = {
         "id": sid,
-        "title": title.strip() or model.get("title", "Untitled process"),
+        "title": (title or "").strip()[:120] or model.get("title", "Untitled process")[:120],
         "created_at": _now(),
         "current_version": 1,
         "versions": [{"version": 1, "created_at": _now(), "summary": "Initial extraction from the description.", "model": model}],
