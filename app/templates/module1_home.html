@@ -1,50 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Module 1 — describe a process{% endblock %}
 {% block content %}
-<style>
-  .m1 { max-width: 980px; }
-  .m1 .hero { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:28px; margin-bottom:22px; }
-  .m1 h1 { font-size:28px; margin:0 0 6px; }
-  .m1 .lede { color:#475569; margin:0 0 22px; max-width:680px; }
-  .m1 label { display:block; font-size:13px; font-weight:600; margin:14px 0 6px; }
-  .m1 input[type=text], .m1 textarea { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:10px; padding:11px 12px; font:inherit; background:#fff; }
-  .m1 textarea { min-height:190px; resize:vertical; }
-  .m1 .row { display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
-  .m1 button { border:0; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; background:#0e7490; color:#fff; }
-  .m1 button.ghost { background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; }
-  .m1 .hint { color:#64748b; font-size:12px; }
-  .m1 .sessions { display:grid; gap:10px; }
-  .m1 .session { display:flex; justify-content:space-between; align-items:center; gap:12px; background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; text-decoration:none; color:inherit; }
-  .m1 .session:hover { border-color:#0891b2; }
-  .m1 .session small { color:#64748b; display:block; margin-top:2px; }
-  .m1 .badge { font-size:11px; background:#ecfeff; color:#155e75; border-radius:999px; padding:4px 9px; font-weight:700; white-space:nowrap; }
-</style>
-<div class="m1">
-  <section class="hero">
-    <h1>Describe a process. See it. Fix it.</h1>
-    <p class="lede">Module 1 turns a typed or spoken description into a step-wise outline and a graphical workflow. Correct it in plain language; every change is versioned.</p>
+<div class="narrow" style="max-width:980px">
+  <div class="page-head">
+    <div class="text"><span class="eyebrow">Module 1</span><h1>Describe a process. See it. Fix it.</h1>
+    <p class="lede">Turn a typed or spoken description into a step-wise outline and a graphical workflow. Correct it in plain language; every change is versioned.</p></div>
+  </div>
+  <section class="card">
     <form method="post" action="/m1">
-      <label for="title">Process name</label>
+      <label class="field" for="title">Process name <span class="opt">(optional)</span></label>
       <input id="title" name="title" type="text" placeholder="e.g. Invoice approval">
-      <label for="description">How does the process work?</label>
-      <textarea id="description" name="description" required placeholder="When an invoice arrives, the AP clerk checks it against the purchase order. If the amounts match, the manager approves it. If anything is missing, it goes back to the vendor…"></textarea>
+      <label class="field" for="description">How does the process work?</label>
+      <textarea id="description" name="description" required rows="8" placeholder="When an invoice arrives, the AP clerk checks it against the purchase order. If the amounts match, the manager approves it. If anything is missing, it goes back to the vendor…"></textarea>
       <div class="row">
-        <button type="button" class="ghost" id="mic">🎙 Speak instead</button>
-        <button type="submit">Build workflow →</button>
+        <button type="submit" class="btn">Build workflow</button>
+        <button type="button" class="mic" id="mic">Speak instead</button>
         <span class="hint" id="micHint">Voice input uses your browser; typed text works everywhere.</span>
-        <a href="/m1/ai" class="hint" style="margin-left:auto;color:#0e7490;font-weight:700;text-decoration:none;">Try the AI-led oral intake →</a>
-        <a href="/m1/guided" class="hint" style="color:#0e7490;font-weight:700;text-decoration:none;">Prefer a guided intake? →</a>
-        <a href="/m1/llm" class="hint" style="color:#0e7490;font-weight:700;text-decoration:none;">Connect an LLM →</a>
       </div>
     </form>
+    <div class="row" style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line-2)">
+      <span class="hint">Other ways to start:</span>
+      <div class="mode-links" style="margin-left:0">
+        <a href="/m1/ai">AI-led oral intake</a>
+        <a href="/m1/guided">Guided intake</a>
+        <a href="/m1/llm">Connect an LLM</a>
+      </div>
+    </div>
   </section>
   {% if sessions %}
-  <h2 style="font-size:16px;margin:0 0 10px;">Your Module 1 processes</h2>
+  <div class="h-row"><h2>Your Module 1 processes</h2></div>
   <div class="sessions">
     {% for item in sessions %}
     <a class="session" href="/m1/{{ item.id }}">
       <span><strong>{{ item.title }}</strong><small>{{ item.created_at[:10] }} · {{ item.versions|length }} version{{ '' if item.versions|length == 1 else 's' }}</small></span>
-      <span class="badge">v{{ item.current_version }}</span>
+      <span class="pill blue plain">v{{ item.current_version }}</span>
     </a>
     {% endfor %}
   </div>
@@ -56,7 +45,7 @@
   const area = document.getElementById('description');
   const hint = document.getElementById('micHint');
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { btn.disabled = true; btn.textContent = '🎙 Voice not supported'; hint.textContent = 'Use Chrome or Edge for voice input, or type.'; return; }
+  if (!SR) { btn.disabled = true; btn.textContent = 'Voice not supported'; hint.textContent = 'Use Chrome or Edge for voice input, or type.'; return; }
   const rec = new SR(); rec.lang = 'en-CA'; rec.interimResults = true; rec.continuous = true;
   let listening = false;
   rec.onresult = (e) => {
@@ -68,10 +57,10 @@
     if (final) area.value = (area.value ? area.value.trim() + ' ' : '') + final.trim();
     if (interim) hint.textContent = interim;
   };
-  rec.onend = () => { listening = false; btn.textContent = '🎙 Speak instead'; hint.textContent = 'Voice input uses your browser; typed text works everywhere.'; };
+  rec.onend = () => { listening = false; btn.textContent = 'Speak instead'; hint.textContent = 'Voice input uses your browser; typed text works everywhere.'; };
   btn.addEventListener('click', () => {
     if (listening) { rec.stop(); return; }
-    listening = true; btn.textContent = '⏹ Stop'; hint.textContent = 'Listening…'; rec.start();
+    listening = true; btn.textContent = 'Stop'; hint.textContent = 'Listening…'; rec.start();
   });
 })();
 </script>

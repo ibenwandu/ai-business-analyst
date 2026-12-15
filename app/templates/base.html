@@ -3,26 +3,41 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}AI Business Analyst{% endblock %}</title>
+<meta name="theme-color" content="#111827">
+<title>{% block title %}AI Business Analyst{% endblock %} · AI Business Analyst</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="/">
-    <span class="mark">AB</span>
-    <span><strong>AI Business Analyst</strong><small>signed, AI-ready process records</small></span>
-  </a>
-  <div class="top-actions">
-    <a class="pill" href="/m1">Module 1</a>
-    <a class="pill" href="/examples">Examples</a>
-    <a class="pill" href="/guide">User guide</a>
-    <form method="post" action="/reset"><button class="link" type="submit">Reset workspace</button></form>
-  </div>
-</header>
-<main class="shell">
+{% set path = request.url.path %}
+<div class="app">
+  <aside class="side">
+    <a class="brand" href="/" aria-label="AI Business Analyst home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3345"/><stop offset="1" stop-color="#0f1623"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#bg)"/><path d="M20 21h12a6 6 0 0 1 6 6v2a6 6 0 0 0 6 6h2" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3.5" stroke-linecap="round"/><path d="M20 43h14" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="3.5" stroke-linecap="round"/><circle cx="19" cy="21" r="5" fill="#fff"/><circle cx="19" cy="43" r="5" fill="#fff"/><circle cx="46" cy="35" r="6.5" fill="#f5a00b"/></svg>
+      <span><strong>AI Business Analyst</strong><small>Signed, AI-ready process records</small></span>
+    </a>
+    <div class="nav-label">Workspace</div>
+    <nav class="side-nav" aria-label="Main">
+      <a href="/" class="{{ 'active' if path == '/' or path.startswith('/process') else '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.8"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.8"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.8"/></svg><span>Processes</span></a>
+      <a href="/new" class="{{ 'active' if path == '/new' else '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11.5v6M9 14.5h6"/></svg><span>New process</span></a>
+      <a href="/m1" class="{{ 'active' if path.startswith('/m1') else '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg><span>Module 1</span></a>
+    </nav>
+    <div class="nav-label">Learn</div>
+    <nav class="side-nav" aria-label="Help">
+      <a href="/examples" class="{{ 'active' if path == '/examples' else '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg><span>Examples</span></a>
+      <a href="/guide" class="{{ 'active' if path == '/guide' else '' }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>User guide</span></a>
+    </nav>
+    <div class="side-foot">
+      <form method="post" action="/reset"><button class="reset" type="submit" title="Clear every process in this workspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Reset workspace</span></button></form>
+      <div class="side-note">Runs on this computer only. Nothing leaves it unless you connect an LLM.</div>
+    </div>
+  </aside>
+  <div class="main">
+    <main class="content">
 {% block content %}{% endblock %}
-</main>
-<footer class="footer">Local-first prototype · synthetic examples only · no client data · industry-agnostic engine</footer>
+    </main>
+    <footer class="footer">Local-first prototype<span>·</span>Synthetic examples only<span>·</span>No client data<span>·</span>Industry-agnostic engine</footer>
+  </div>
+</div>
 </body>
 </html>

@@ -1,17 +1,18 @@
 {% extends "base.html" %}{% block title %}Reconciliation · {{ p.title }}{% endblock %}
 {% block content %}
-<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
-<div class="hero" style="padding-top:14px"><div class="eyebrow">Analyst workspace</div><h1 style="font-size:38px">Reconciliation</h1><p>What is agreed, what needs input, and what only the process owner can decide. Names are visible here; they are not visible in the review pack.</p></div>
+{% set tab = 'board' %}{% include "_process_head.html" %}
+<h2 class="section-title">Reconciliation</h2>
+<p class="section-sub">What is agreed, what needs input, and what only the process owner can decide. Names are visible here; they are not visible in the review pack.</p>
 <div class="columns">
   <section class="column"><h3>Agreed <span class="count">{{ groups.agreed|length }}</span></h3>
-  {% for c in groups.agreed %}<div class="claim"><p>{{ c.text }}</p><div class="small muted">{{ c.area }} · {{ c.step }} · evidence: {{ c.basis }}</div></div>{% else %}<p class="muted">No claims yet.</p>{% endfor %}
+  {% for c in groups.agreed %}<div class="claim"><p>{{ c.text }}</p><div class="small muted">{{ c.area }} · {{ c.step }} · evidence: {{ c.basis }}</div></div>{% else %}<p class="muted small" style="margin-top:12px">No claims yet.</p>{% endfor %}
   </section>
   <section class="column"><h3>Needs input <span class="count">{{ groups.needs_input|length }}</span></h3>
-  {% for c in groups.needs_input %}<div class="claim"><span class="label">{{ c.label }}</span><p>{{ c.text }}</p><div class="small muted">{{ c.note }}</div></div>{% else %}<p class="muted">No open claims.</p>{% endfor %}
+  {% for c in groups.needs_input %}<div class="claim"><span class="label">{{ c.label|replace('_',' ') }}</span><p>{{ c.text }}</p><div class="small muted">{{ c.note }}</div></div>{% else %}<p class="muted small" style="margin-top:12px">No open claims.</p>{% endfor %}
   </section>
   <section class="column"><h3>Owner decision <span class="count">{{ p.decisions|selectattr('status','eq','open')|list|length }}</span></h3>
-  {% for d in p.decisions %}<div class="claim"><span class="label">{{ 'open' if d.status == 'open' else 'decided' }}</span><p><strong>{{ d.title }}</strong></p><div class="small muted">{{ d.summary }}</div>{% if d.status == 'open' %}<p class="small"><a href="/process/{{ p.id }}/owner">Take to owner →</a></p>{% else %}<p class="small muted">Decision: {{ d.decision }}</p>{% endif %}</div>{% endfor %}
+  {% for d in p.decisions %}<div class="claim"><span class="pill {{ 'amber' if d.status == 'open' else 'green' }}">{{ 'open' if d.status == 'open' else 'decided' }}</span><p><strong>{{ d.title }}</strong></p><div class="small muted">{{ d.summary }}</div>{% if d.status == 'open' %}<p class="small" style="margin:8px 0 0"><a href="/process/{{ p.id }}/owner">Take to owner →</a></p>{% else %}<p class="small muted" style="margin:8px 0 0">Decision: {{ d.decision }}</p>{% endif %}</div>{% endfor %}
   </section>
 </div>
-<div class="note">Contradiction handling is a mechanism, not the deliverable. The goal is a complete, traceable artefact that the owner can sign.</div>
+<div class="note info">Contradiction handling is a mechanism, not the deliverable. The goal is a complete, traceable artefact that the owner can sign.</div>
 {% endblock %}

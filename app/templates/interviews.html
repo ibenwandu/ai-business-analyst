@@ -1,19 +1,21 @@
 {% extends "base.html" %}{% block title %}Interviews · {{ p.title }}{% endblock %}
 {% block content %}
-<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
-<div class="hero" style="padding-top:14px"><div class="eyebrow">Capture</div><h1 style="font-size:38px">Interviews</h1><p>Each SME is interviewed separately. The read-back is where they confirm what the tool understood.</p></div>
+{% set tab = 'interviews' %}{% include "_process_head.html" %}
+<h2 class="section-title">Interviews</h2>
+<p class="section-sub">Each expert is interviewed separately. The read-back is where they confirm what the tool understood.</p>
 {% if completed %}<div class="note success">Interview answers saved. Review the read-back below, then confirm it.</div>{% endif %}
 {% if confirmed %}<div class="note success">Read-back confirmed. The claims are ready for reconciliation.</div>{% endif %}
 {% for sme in p.smes %}
-<section class="card" style="margin-bottom:16px">
-  <div class="head" style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+<section class="card">
+  <div class="row-head">
     <div><h2 style="margin:0">{{ sme.name }}</h2><div class="small muted">{{ sme.role }} · {{ sme.tenure }} · {{ sme.coverage }}% coverage</div></div>
     <span class="pill {% if sme.readback == 'Confirmed' %}green{% else %}amber{% endif %}">{{ sme.readback }}</span>
   </div>
-  <div class="actions" style="margin:8px 0 4px">
+  <div class="coverage" style="margin-bottom:6px"><span style="width:{{ sme.coverage }}%"></span></div>
+  <div class="actions" style="margin-top:14px">
     <a class="btn small" href="/process/{{ p.id }}/interview/{{ sme.id }}?q=0">Start / continue interview</a>
     {% if sme.readback != 'Confirmed' %}
-    <form method="post" action="/process/{{ p.id }}/interview/{{ sme.id }}/confirm"><button class="btn secondary small" type="submit">Confirm read-back</button></form>
+    <form method="post" action="/process/{{ p.id }}/interview/{{ sme.id }}/confirm" style="margin:0"><button class="btn secondary small" type="submit">Confirm read-back</button></form>
     {% endif %}
   </div>
   {% for qa in p.interviews if qa.sme_id == sme.id %}
@@ -23,6 +25,6 @@
 {% endfor %}
 <section class="card">
   <h2>Read-back</h2>
-  <p class="muted">The SME corrects the summary before it enters the claim ledger. Raw transcripts stay analyst-only; shared review packs are projections.</p>
+  <p class="muted" style="margin:0">The expert corrects the summary before it enters the claim ledger. Raw transcripts stay analyst-only; shared review packs are projections.</p>
 </section>
 {% endblock %}

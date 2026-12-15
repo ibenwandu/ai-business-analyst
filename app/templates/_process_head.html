@@ -1,0 +1,17 @@
+{# expects: p, pack, tab (overview|interviews|board|review|owner|artefact) #}
+<a class="crumb" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>All processes</a>
+<div class="page-head" style="margin-bottom:0">
+  <div class="text">
+    <span class="eyebrow">{% if p.example %}Synthetic example — not a client process{% else %}{{ pack.name }}{% endif %}</span>
+    <div class="proc-title"><h1>{{ p.title }}</h1><span class="pill {% if p.status == 'signed' %}green{% else %}amber{% endif %}">{{ p.status|replace('_',' ')|capitalize }}</span></div>
+    <p class="lede">{{ p.description }}</p>
+  </div>
+</div>
+<nav class="tabs" aria-label="Process sections">
+  <a class="{{ 'active' if tab == 'overview' }}" href="/process/{{ p.id }}">Overview</a>
+  <a class="{{ 'active' if tab == 'interviews' }}" href="/process/{{ p.id }}/interviews">Interviews</a>
+  <a class="{{ 'active' if tab == 'board' }}" href="/process/{{ p.id }}/board">Reconciliation</a>
+  <a class="{{ 'active' if tab == 'review' }}" href="/process/{{ p.id }}/review">Review pack</a>
+  <a class="{{ 'active' if tab == 'owner' }}" href="/process/{{ p.id }}/owner">Owner decisions</a>
+  <a class="{{ 'active' if tab == 'artefact' }}" href="/process/{{ p.id }}/artefact">Artefact</a>
+</nav>

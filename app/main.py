@@ -200,7 +200,6 @@ def generate_claims(p: dict) -> None:
     p["artefact"]["process_json"]["status"] = "draft"
 
 
-@app.get("/new", response_class=HTMLResponse)
 def refresh_artefact(p: dict) -> None:
     """Regenerate the artefact from claims/decisions for a user-created process."""
     if not p.get("generated"):
@@ -235,6 +234,7 @@ def refresh_artefact(p: dict) -> None:
     })
 
 
+@app.get('/new')
 def new_process(request: Request):
     packs = [_read_json(p) for p in sorted(PACKS.glob('*.json'))]
     return templates.TemplateResponse(request, 'new.html', {'packs': packs})

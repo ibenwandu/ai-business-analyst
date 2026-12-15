@@ -1,17 +1,18 @@
 {% extends "base.html" %}{% block title %}Owner decisions · {{ p.title }}{% endblock %}
 {% block content %}
-<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
-<div class="hero" style="padding-top:14px"><div class="eyebrow">Accountable sign-off</div><h1 style="font-size:38px">Owner decisions</h1><p>Only the process owner can resolve a genuine disagreement or sign the baseline. The tool records the decision; it does not invent one.</p></div>
-{% if error %}<div class="note">{{ error }}</div>{% endif %}
+{% set tab = 'owner' %}{% include "_process_head.html" %}
+<h2 class="section-title">Owner decisions</h2>
+<p class="section-sub">Only the process owner can resolve a genuine disagreement or sign the baseline. The tool records the decision; it does not invent one.</p>
+{% if error %}<div class="note error">{{ error }}</div>{% endif %}
 {% for d in p.decisions %}
-<section class="card" style="margin-bottom:14px">
+<section class="card">
   <div class="meta"><span class="pill {% if d.status == 'open' %}amber{% else %}green{% endif %}">{{ d.status }}</span></div>
   <h2>{{ d.title }}</h2>
   <p>{{ d.summary }}</p>
   {% if d.status == 'open' %}
   <form method="post" action="/process/{{ p.id }}/decision/{{ d.id }}">
-    {% for opt in d.options %}<label class="small" style="display:block;margin:8px 0"><input type="radio" name="choice" value="{{ opt }}" required> {{ opt }}</label>{% endfor %}
-    <button class="btn" type="submit">Record decision</button>
+    {% for opt in d.options %}<label class="choice"><input type="radio" name="choice" value="{{ opt }}" required> {{ opt }}</label>{% endfor %}
+    <div class="actions" style="margin-top:14px"><button class="btn" type="submit">Record decision</button></div>
   </form>
   {% else %}<div class="note success">Decision recorded: {{ d.decision }}</div>{% endif %}
 </section>
@@ -22,8 +23,8 @@
   <div class="note success">Signed by {{ p.signature.name }} on {{ p.signature.signed_at }}. Version 1.0 is frozen.</div>
   {% else %}
   {% if p.decisions|selectattr('status','eq','open')|list|length > 0 %}<div class="note">Resolve every owner decision before signing. Open decisions: {{ p.decisions|selectattr('status','eq','open')|list|length }}.</div>{% else %}<p class="muted">Signing freezes version 1.0. Later changes create a new version; they do not edit this one.</p>
-  <form method="post" action="/process/{{ p.id }}/sign" class="actions">
-    <input name="name" required placeholder="Process owner name" style="padding:10px;border:1px solid #d1d5db;border-radius:8px;min-width:260px">
+  <form method="post" action="/process/{{ p.id }}/sign" class="inline-form">
+    <input name="name" required placeholder="Process owner name">
     <button class="btn" type="submit">Sign version 1.0</button>
   </form>{% endif %}
   {% endif %}

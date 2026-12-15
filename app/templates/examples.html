@@ -1,18 +1,17 @@
 {% extends "base.html" %}{% block title %}Examples{% endblock %}
 {% block content %}
-<section class="hero">
-  <div class="eyebrow">Synthetic examples · for guidance only</div>
-  <h1>Examples you can open safely</h1>
-  <p>These two processes are <strong>synthetic, fictional examples</strong> shipped with the open-source build to show how the engine works. They are <strong>not client processes</strong> and contain no client data. Opening one never adds it to your workspace home — they are always clearly labelled as examples.</p>
-  <div class="actions"><a class="btn secondary" href="/guide">Read the user guide</a><a class="btn" href="/new">Document a new process</a></div>
-</section>
+<div class="page-head">
+  <div class="text"><span class="eyebrow">Synthetic examples · For guidance only</span><h1>Examples you can open safely</h1>
+  <p class="lede">These two processes are <strong>synthetic, fictional examples</strong> shipped with the open-source build to show how the engine works. They are <strong>not client processes</strong> and contain no client data. Opening one never adds it to your workspace — they are always clearly labelled as examples.</p></div>
+  <div class="head-actions"><a class="btn secondary" href="/guide">Read the user guide</a><a class="btn" href="/new">Document a new process</a></div>
+</div>
 <div class="grid">
 {% for r in rows %}
   <article class="card">
-    <div class="meta"><span class="pill blue">{{ r.pack.name }}</span><span class="pill amber">Synthetic example</span></div>
+    <div class="meta"><span class="pill blue">{{ r.pack.name }}</span><span class="pill demo">Synthetic example</span></div>
     <h2>{{ r.p.title }}</h2>
-    <p>{{ r.p.description }}</p>
-    <p class="muted" style="font-size:12px"><strong>Not client data.</strong> Illustrative content only; safe to open and edit.</p>
+    <p class="muted">{{ r.p.description }}</p>
+    <p class="small muted"><strong>Not client data.</strong> Illustrative content only; safe to open and edit.</p>
     <div class="actions"><a class="btn" href="/process/{{ r.p.id }}">Open this example</a></div>
   </article>
 {% endfor %}

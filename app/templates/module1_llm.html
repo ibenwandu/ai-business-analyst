@@ -1,57 +1,37 @@
 {% extends "base.html" %}
 {% block title %}Connect an LLM — Module 1{% endblock %}
 {% block content %}
-<style>
-  .llm { max-width: 760px; }
-  .llm .card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:26px; }
-  .llm h1 { font-size:24px; margin:0 0 6px; }
-  .llm .lede { color:#475569; margin:0 0 18px; font-size:13px; }
-  .llm label { display:block; font-weight:700; font-size:13px; margin:14px 0 6px; }
-  .llm select, .llm input { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:9px; padding:10px 12px; font:inherit; background:#fff; }
-  .llm .row { display:flex; gap:8px; align-items:center; margin-top:14px; flex-wrap:wrap; }
-  .llm button { border:0; border-radius:9px; padding:10px 16px; font-weight:700; cursor:pointer; background:#0e7490; color:#fff; }
-  .llm button.ghost { background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; }
-  .llm .ok { background:#ecfdf5; border:1px solid #6ee7b7; color:#065f46; padding:9px 12px; border-radius:9px; font-size:13px; margin-bottom:12px; }
-  .llm .err { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; padding:9px 12px; border-radius:9px; font-size:13px; margin-bottom:12px; }
-  .llm .note { color:#64748b; font-size:12px; line-height:1.55; margin-top:16px; }
-  .llm .back { color:#0e7490; text-decoration:none; font-size:13px; }
-</style>
-<div class="llm">
+<a class="crumb" href="/m1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>Module 1</a>
+<div class="narrow" style="max-width:760px">
+  <div class="page-head"><div class="text"><span class="eyebrow">Module 1 · Optional</span><h1>Connect an LLM</h1>
+  <p class="lede">Module 1 works fully without an LLM. Connecting one lets the free-text form use your model for extraction and lets the AI-led interviewer phrase its questions. The state machine, validation and deterministic fallback stay local.</p></div></div>
   <div class="card">
-    <a class="back" href="/m1">← Back</a>
-    <h1>Connect an LLM</h1>
-    <p class="lede">Optional. Module 1 works fully without an LLM. Connecting one lets the free-text form use your model for extraction and lets the AI-led interviewer phrase its questions. The state machine, validation and deterministic fallback stay local.</p>
-    {% if saved %}<div class="ok">LLM settings saved. The API key is stored only in your local AIBA state and is not shown again.</div>{% endif %}
-    {% if error %}<div class="err">Could not save: {{ error }}</div>{% endif %}
+    {% if saved %}<div class="note success" style="margin-top:0">LLM settings saved. The API key is stored only in your local AIBA state and is not shown again.</div>{% endif %}
+    {% if error %}<div class="note error" style="margin-top:0">Could not save: {{ error }}</div>{% endif %}
     {% if status.configured %}
-      <div class="ok">Connected: <strong>{{ status.provider }}</strong> / <strong>{{ status.model }}</strong> ({{ status.source }} settings)</div>
+      <div class="note success" style="margin-top:0">Connected: <strong>{{ status.provider }}</strong> / <strong>{{ status.model }}</strong> ({{ status.source }} settings)</div>
     {% else %}
-      <div class="err">No LLM connected — using the local deterministic policy.</div>
+      <div class="note info" style="margin-top:0">No LLM connected — using the local deterministic policy.</div>
     {% endif %}
     <form method="post" action="/m1/llm">
-      <label for="provider">Provider (closed allow-list)</label>
+      <label class="field" for="provider">Provider <span class="opt">(closed allow-list)</span></label>
       <select id="provider" name="provider" required>
         <option value="">— choose —</option>
         {% for p in status.providers %}<option value="{{ p.id }}" {% if status.provider == p.id %}selected{% endif %}>{{ p.label }}</option>{% endfor %}
       </select>
-      <label for="model">Model (closed allow-list)</label>
+      <label class="field" for="model">Model <span class="opt">(closed allow-list)</span></label>
       <select id="model" name="model" required>
         <option value="">— choose —</option>
         {% for p in status.providers %}{% for m in p.models %}<option value="{{ m }}" {% if status.model == m %}selected{% endif %}>{{ p.label }} · {{ m }}</option>{% endfor %}{% endfor %}
       </select>
-      <label for="api_key">API key <span style="font-weight:400;color:#64748b">(leave blank to keep the current key; not required for local Ollama)</span></label>
+      <label class="field" for="api_key">API key <span class="opt">(leave blank to keep the current key; not required for local Ollama)</span></label>
       <input id="api_key" name="api_key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-… / your provider key">
-      <div class="row">
-        <button type="submit">Save connection</button>
-        <span class="note" style="margin:0">Keys are stored locally at &lt;AIBA_STATE_DIR&gt;/llm.json, not in the repo, and never returned by the status API.</span>
-      </div>
+      <div class="actions"><button type="submit" class="btn">Save connection</button><span class="hint">Keys are stored locally at &lt;AIBA_STATE_DIR&gt;/llm.json, not in the repo, and never returned by the status API.</span></div>
     </form>
     {% if status.configured %}
-    <form method="post" action="/m1/llm/clear" style="margin-top:12px">
-      <button type="submit" class="ghost">Disconnect LLM</button>
-    </form>
+    <form method="post" action="/m1/llm/clear" style="margin-top:12px"><button type="submit" class="btn ghost small">Disconnect LLM</button></form>
     {% endif %}
-    <p class="note"><strong>Privacy:</strong> when connected, the process description / current interview answers are sent to the provider you choose, under that provider's terms. Only the six listed providers and their listed models are accepted; arbitrary base URLs are not accepted. Ollama is local-only (127.0.0.1/localhost:11434). Environment variables <code>AIBA_LLM_PROVIDER</code>, <code>AIBA_LLM_MODEL</code> and <code>AIBA_LLM_API_KEY</code> override these settings.</p>
+    <div class="note info" style="margin-bottom:0"><div><strong>Privacy.</strong> When connected, the process description / current interview answers are sent to the provider you choose, under that provider's terms. Only the six listed providers and their listed models are accepted; arbitrary base URLs are not accepted. Ollama is local-only (127.0.0.1/localhost:11434). Environment variables <code>AIBA_LLM_PROVIDER</code>, <code>AIBA_LLM_MODEL</code> and <code>AIBA_LLM_API_KEY</code> override these settings.</div></div>
   </div>
 </div>
 {% endblock %}

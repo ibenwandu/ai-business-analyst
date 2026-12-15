@@ -1,24 +1,12 @@
 {% extends "base.html" %}{% block title %}{{ p.title }}{% endblock %}
 {% block content %}
-<div class="actions" style="margin-top:0"><a class="link" href="/">← all processes</a></div>
-<div class="hero" style="padding-top:14px">
-  <div class="eyebrow">{% if p.example %}Synthetic example — not a client process{% else %}{{ pack.name }}{% endif %}</div>
-  <h1 style="font-size:clamp(28px,4vw,42px)">{{ p.title }}</h1>
-  <p>{{ p.description }}</p>
-  <div class="meta">
-    <span class="pill {% if p.status == 'signed' %}green{% else %}amber{% endif %}">{{ p.status }}</span>
-    <span class="pill blue">{{ p.smes|length }} SMEs</span>
-    <span class="pill blue">{{ p.open_points|selectattr('status','ne','decided')|list|length }} open points</span>
-  </div>
+{% set tab = 'overview' %}{% include "_process_head.html" %}
+{% set open_n = p.open_points|selectattr('status','ne','decided')|list|length %}
+<div class="stats">
+  <div class="stat"><b>{{ p.smes|length }}</b><span>Subject-matter experts</span></div>
+  <div class="stat"><b>{{ open_n }}</b><span>Open points</span></div>
+  <div class="stat"><b>v{{ p.artefact.version }}</b><span>Artefact · {{ p.artefact.status|replace('_',' ') }}</span></div>
 </div>
-<nav class="tabs">
-  <a class="active" href="/process/{{ p.id }}">Overview</a>
-  <a href="/process/{{ p.id }}/interviews">Interviews</a>
-  <a href="/process/{{ p.id }}/board">Reconciliation</a>
-  <a href="/process/{{ p.id }}/review">Review pack</a>
-  <a href="/process/{{ p.id }}/owner">Owner decisions</a>
-  <a href="/process/{{ p.id }}/artefact">Artefact</a>
-</nav>
 <div class="two">
   <section class="card">
     <h2>Current state</h2>
@@ -26,7 +14,7 @@
       <dt>Process owner</dt><dd>{{ p.owner.name }}</dd>
       <dt>Industry pack</dt><dd>{{ pack.name }}</dd>
       <dt>Artefact</dt><dd>v{{ p.artefact.version }} · {{ p.artefact.status }}</dd>
-      <dt>Next action</dt><dd>{% if p.status == 'signed' %}Review the signed artefact and export the process JSON.{% else %}{{ p.open_points|selectattr('status','ne','decided')|list|length }} open point(s): resolve them, then ask the owner to sign.{% endif %}</dd>
+      <dt>Next action</dt><dd>{% if p.status == 'signed' %}Review the signed artefact and export the process JSON.{% else %}{{ open_n }} open point(s): resolve them, then ask the owner to sign.{% endif %}</dd>
     </dl>
     <div class="actions">
       <a class="btn" href="/process/{{ p.id }}/board">Go to reconciliation</a>
@@ -35,8 +23,8 @@
   </section>
   <section class="card">
     <h2>How this gets done</h2>
-    <ol class="list">
-      <li><strong>Separate interviews.</strong> Each SME walks a real case; claims are captured with source and evidence.</li>
+    <ol class="steps" style="margin-top:16px">
+      <li><strong>Separate interviews.</strong> Each expert walks a real case; claims are captured with source and evidence.</li>
       <li><strong>One draft.</strong> Agreements, variants and stale accounts are separated; genuine disagreements go to the owner.</li>
       <li><strong>Anonymous review.</strong> No names in the shared pack; answers revise the draft.</li>
       <li><strong>Signed baseline.</strong> The owner signs v1.0; the SOP, decision table, exceptions and JSON ship together.</li>
@@ -45,7 +33,7 @@
 </div>
 <section class="card" style="margin-top:18px">
   <h2>Subject-matter experts</h2>
-  <div class="grid">
+  <div class="grid" style="margin-top:14px">
   {% for sme in p.smes %}
     <div class="sme">
       <div class="head"><div><h3>{{ sme.name }}</h3><div class="small muted">{{ sme.role }} · {{ sme.tenure }}</div></div><span class="pill {% if sme.readback == 'Confirmed' %}green{% else %}amber{% endif %}">{{ sme.readback }}</span></div>

@@ -1,22 +1,20 @@
 {% extends "base.html" %}{% block title %}Review pack · {{ p.title }}{% endblock %}
 {% block content %}
-<div class="actions" style="margin-top:0"><a class="link" href="/process/{{ p.id }}">← {{ p.title }}</a></div>
-<div class="hero" style="padding-top:14px"><div class="eyebrow">Review round</div><h1 style="font-size:38px">Anonymous review pack</h1><p>This is a projection from the ledger. It contains no contributor names and no raw transcript.</p></div>
-<div class="note success">Anonymity check: 0 names, 0 emails, 0 direct quotes attributed to a contributor.</div>
+{% set tab = 'review' %}{% include "_process_head.html" %}
+<h2 class="section-title">Anonymous review pack</h2>
+<p class="section-sub">This is a projection from the ledger. It contains no contributor names and no raw transcript.</p>
+<div class="note success" style="margin-top:0">Anonymity check: 0 names, 0 emails, 0 direct quotes attributed to a contributor.</div>
 {% for item in items %}
-<section class="card" style="margin-bottom:14px">
-  <span class="label">{{ item.label }}</span>
-  <h2 style="margin-top:8px">{{ item.title }}</h2>
+<section class="card">
+  <span class="label">{{ item.label|replace('_',' ') }}</span>
+  <h2 style="margin-top:10px">{{ item.title }}</h2>
   <p>{{ item.summary }}</p>
   {% if item.feedback %}<div class="note success">Saved feedback: {{ item.feedback }}</div>{% endif %}
-  <form method="post" action="/process/{{ p.id }}/review/{{ item.id }}" class="actions">
-    <label class="small muted" style="display:block;flex:1">Your review comment<br>
-      <textarea name="feedback" rows="3" style="width:100%;margin-top:6px;padding:10px;border:1px solid #d1d5db;border-radius:8px;font:inherit">{{ item.feedback }}</textarea>
-    </label>
-    <button class="btn" type="submit">Save feedback</button>
+  <form method="post" action="/process/{{ p.id }}/review/{{ item.id }}">
+    <label class="field">Your review comment<textarea name="feedback" rows="3">{{ item.feedback }}</textarea></label>
+    <div class="actions" style="margin-top:12px"><button class="btn" type="submit">Save feedback</button><span class="small muted">Your answer goes back to the analyst as review feedback. It does not expose your name in the shared pack.</span></div>
   </form>
-  <p class="small muted">Your answer goes back to the analyst as review feedback. It does not expose your name in the shared pack.</p>
 </section>
-{% else %}<div class="card"><p>No open points to review.</p></div>{% endfor %}
-<section class="card"><h2>What happens next</h2><p class="muted">Answers go back to the analyst, the draft is revised, and the change summary is shared before the owner meeting. The owner still decides a genuine disagreement.</p><div class="actions"><a class="btn" href="/process/{{ p.id }}/owner">Open owner decisions</a></div></section>
+{% else %}<div class="card empty"><h3>No open points to review</h3><p>Nothing needs a reviewer right now.</p></div>{% endfor %}
+<section class="card"><h2>What happens next</h2><p class="muted">Answers go back to the analyst, the draft is revised, and the change summary is shared before the owner meeting. The owner still decides a genuine disagreement.</p><div class="actions" style="margin-top:12px"><a class="btn" href="/process/{{ p.id }}/owner">Open owner decisions</a></div></section>
 {% endblock %}

@@ -1,39 +1,56 @@
-{% extends "base.html" %}{% block title %}AI Business Analyst{% endblock %}
+{% extends "base.html" %}{% block title %}Processes{% endblock %}
 {% block content %}
 <section class="hero">
-  <div class="eyebrow">Industry-agnostic · local workspace</div>
+  <span class="eyebrow">Industry-agnostic · Local workspace</span>
   <h1>Turn how work actually happens into a signed, AI-ready record.</h1>
-  <p>Document a process your team knows, or open a clearly marked synthetic example from the Examples page. This workspace starts empty — only processes you create appear here.</p>
+  <p class="lede">Capture what your subject-matter experts know, reconcile the differences, and have the process owner sign one version everyone — and every AI system — can rely on.</p>
   <div class="actions">
     <a class="btn" href="/new">Document a new process</a>
+    <a class="btn secondary" href="/m1">Module 1</a>
     <a class="btn secondary" href="/examples">See examples</a>
-    <a class="btn secondary" href="/guide">User guide</a>
   </div>
 </section>
 {% if cards %}
-<h2 style="font-size:18px;margin:22px 0 8px">Your processes</h2>
+<div class="h-row" style="margin-top:0"><h2>Your processes</h2><a class="btn small secondary" href="/new">New process</a></div>
 <div class="grid">
 {% for c in cards %}
   <article class="card">
     <div class="meta">
       <span class="pill blue">{{ c.pack.name }}</span>
-      <span class="pill {% if c.p.status == 'signed' %}green{% else %}amber{% endif %}">{{ c.p.status }}</span>
+      <span class="pill {% if c.p.status == 'signed' %}green{% else %}amber{% endif %}">{{ c.p.status|replace('_',' ')|capitalize }}</span>
     </div>
     <h2>{{ c.p.title }}</h2>
-    <p>{{ c.p.description }}</p>
-    <div class="kv">
-      <dt>Process owner</dt><dd>{{ c.p.owner.name }}</dd>
+    <p class="muted">{{ c.p.description }}</p>
+    <dl class="kv">
+      <dt>Owner</dt><dd>{{ c.p.owner.name }}</dd>
       <dt>Sources</dt><dd>{{ c.p.smes|length }} SME interviews</dd>
       <dt>Open points</dt><dd>{{ c.p.open_points|selectattr('status','ne','decided')|list|length }}</dd>
-    </div>
+    </dl>
     <div class="actions"><a class="btn" href="/process/{{ c.p.id }}">Open workspace</a></div>
   </article>
 {% endfor %}
 </div>
 {% else %}
-<div class="card" style="margin-top:22px">
+<div class="card empty">
+  <svg viewBox="0 0 84 84" fill="none" aria-hidden="true"><rect x="10" y="14" width="64" height="56" rx="10" fill="#fff4de"/><rect x="20" y="26" width="26" height="6" rx="3" fill="#fbdfa6"/><rect x="20" y="38" width="44" height="5" rx="2.5" fill="#fde9c0"/><rect x="20" y="48" width="36" height="5" rx="2.5" fill="#fde9c0"/><circle cx="64" cy="22" r="11" fill="#f5a00b"/><path d="M64 17v10M59 22h10" stroke="#1a1405" stroke-width="2.6" stroke-linecap="round"/></svg>
   <h3>No processes in this workspace yet</h3>
-  <p class="muted">Start with <a href="/new">Document a new process</a>. If you want to see the workflow first, open a clearly marked synthetic example from <a href="/examples">Examples</a> — nothing there is client data.</p>
+  <p>Start with <a href="/new">Document a new process</a>. To see the workflow first, open a clearly marked synthetic example from <a href="/examples">Examples</a> — nothing there is client data.</p>
+  <div class="actions"><a class="btn" href="/new">Document a new process</a><a class="btn secondary" href="/examples">Browse examples</a></div>
 </div>
 {% endif %}
+<div class="h-row"><h2>Ways to begin</h2></div>
+<div class="grid">
+  <a class="card entry" href="/new">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M17 11v6M14 14h6"/></svg></span>
+    <h3>Full SME workspace</h3><p>Interview several experts, reconcile their accounts, review anonymously and sign off.</p><span class="go">Start a process →</span>
+  </a>
+  <a class="card entry" href="/m1">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H12L11 22l8.5-11.5H12z"/></svg></span>
+    <h3>Module 1</h3><p>Describe a process in your own words and get an outline and workflow diagram in seconds.</p><span class="go">Describe a process →</span>
+  </a>
+  <a class="card entry" href="/examples">
+    <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+    <h3>Explore an example</h3><p>Open a synthetic, fictional process to see what a finished record looks like.</p><span class="go">Browse examples →</span>
+  </a>
+</div>
 {% endblock %}
