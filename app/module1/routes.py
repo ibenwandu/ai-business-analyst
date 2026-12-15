@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.templating import Jinja2Templates
 from pathlib import Path
 
-from app.module1 import extractor, graph, store
+from app.module1 import extractor, graph, interview, interview_store, store
 
 ROOT = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
@@ -44,6 +44,41 @@ def guided_create(
     model = extractor.guided_model(title, trigger, steps, decisions, exceptions, roles, systems)
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
+
+
+@router.get("/ai")
+def ai_start():
+    s = interview_store.create()
+    return RedirectResponse(f"/m1/ai/{s['id']}", status_code=303)
+
+
+@router.get("/ai/{iid}", response_class=HTMLResponse)
+def ai_page(request: Request, iid: str):
+    s = interview_store.get(iid)
+    if not s:
+        return RedirectResponse("/m1/ai", status_code=303)
+    return templates.TemplateResponse(request, "module1_ai.html", {"s": s})
+
+
+@router.post("/ai/{iid}/answer")
+def ai_answer(iid: str, text: str = Form(...)):
+    s = interview_store.get(iid)
+    if not s:
+        return RedirectResponse("/m1/ai", status_code=303)
+    s = interview.respond(s, text)
+    if s.get("done") and s.get("model"):
+        session = store.create(s["answers"].get("title") or s["model"].get("title", "Process"), s["model"])
+        interview_store.save(s)
+        return RedirectResponse(f"/m1/{session['id']}", status_code=303)
+    interview_store.save(s)
+    return RedirectResponse(f"/m1/ai/{iid}", status_code=303)
+
+
+@router.post("/ai/{iid}/restart")
+def ai_restart(iid: str):
+    old = interview_store.get(iid)
+    s = interview_store.create((old or {}).get("answers", {}).get("title", ""))
+    return RedirectResponse(f"/m1/ai/{s['id']}", status_code=303)
 
 
 @router.get("/{sid}", response_class=HTMLResponse)
@@ -113,6 +148,20 @@ def export_json(sid: str, v: int = 0):
         __import__("json").dumps({"session": sid, "version": version, "process": snap["model"]}, indent=2),
         media_type="application/json",
         headers={"Content-Disposition": f'attachment; filename="{sid}-v{version}.json"'},
+    )
+
+
+@router.get("/{sid}/export.txt")
+def export_txt(sid: str, v: int = 0):
+    session = store.get(sid)
+    if not session:
+        return Response("Not found", status_code=404, media_type="text/plain")
+    version = int(v or session["current_version"])
+    snap = next((x for x in session["versions"] if int(x["version"]) == version), session["versions"][-1])
+    return Response(
+        graph.outline_text(snap["model"]),
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{sid}-v{version}.txt"'},
     )
 
 

@@ -1,6 +1,6 @@
 # Module 1 — Process description to graphical workflow
 
-**Status:** Module 1 prototype implemented, 2026-12-09  
+**Status:** Module 1 prototype implemented, 2026-12-09; AI-led adaptive oral intake + standalone text-outline export added 2026-12-15  
 **Correction:** the product is sector-agnostic and user/team-led. "SME interview" is not a mandatory layer in the core product; it is one possible source later. Module 1 has only **the user/team** and **the system**.
 
 ## Purpose
@@ -66,11 +66,23 @@ Those belong to later modules, if needed.
 7. The same build can represent two unrelated sectors by changing only the user's words and configuration — no code fork.
 
 
-## Structured intake — implemented first pass
+## Intake — guided + AI-led (both implemented)
 
-A guided intake now sits before extraction. It offers two ways to produce the same description:
+Two ways to produce the same description, both feeding the same process model, outline, graph and correction loop:
 
-1. **Guided questionnaire** — one field at a time: trigger, one step per line, decisions, exceptions, roles and systems. Every field has a browser-speech microphone.
-2. **AI-led oral intake** — still the next refinement: the AI asks the same structure adaptively, follows up, and reads back each section.
+1. **Guided questionnaire** (`/m1/guided`) — one field at a time: trigger, one step per line, decisions, exceptions, roles and systems. Every field has a browser-speech microphone.
+2. **AI-led adaptive oral intake** (`/m1/ai`) — a local adaptive interviewer asks one section at a time, follows up when steps are thin, reads the process back, accepts natural-language corrections, and only then builds the workflow. Voice uses the browser speech API; the adaptive policy is local and deterministic (no external model or data leaves the machine).
 
-After intake, each step can be edited individually by typing or speaking a replacement. Spoken text is cleaned of common fillers and typo patterns before extraction. Both modes feed the same process model, outline, graph and correction loop; the schema does not change.
+After intake, each step can be edited individually by typing or speaking a replacement. Spoken text is cleaned of common fillers and typo patterns before extraction.
+
+## Exports
+
+- `/m1/<session>/export.txt` — standalone step-wise text outline
+- `/m1/<session>/export.html` — standalone visual
+- `/m1/<session>/export.json` — structured process model
+
+## Known limits (Module 1 prototype)
+
+- The AI-led interviewer uses a local deterministic policy, not an external LLM; an LLM adapter is a later option.
+- No real human usability test has been recorded yet (automated + unit tests only).
+- One process at a time; no SME interviews, anonymous review, owner sign-off or frozen baseline (full-product DoD).

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}AI-led oral intake — Module 1{% endblock %}
+{% block content %}
+<style>
+  .ai { max-width: 840px; }
+  .ai .card { background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:24px; }
+  .ai h1 { font-size:25px; margin:0 0 4px; }
+  .ai .lede { color:#475569; margin:0 0 16px; font-size:13px; }
+  .ai .chat { display:flex; flex-direction:column; gap:10px; max-height:52vh; overflow:auto; padding:6px 2px 14px; }
+  .ai .msg { max-width:88%; border-radius:12px; padding:10px 13px; white-space:pre-wrap; line-height:1.5; font-size:14px; }
+  .ai .assistant { background:#f1f5f9; border:1px solid #e2e8f0; align-self:flex-start; }
+  .ai .user { background:#0e7490; color:#fff; align-self:flex-end; }
+  .ai textarea { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:10px; padding:11px 12px; font:inherit; min-height:78px; resize:vertical; }
+  .ai .row { display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap; }
+  .ai button { border:0; border-radius:10px; padding:10px 16px; font-weight:700; cursor:pointer; background:#0e7490; color:#fff; }
+  .ai button.ghost { background:#f1f5f9; color:#0f172a; border:1px solid #cbd5e1; }
+  .ai .hint { color:#64748b; font-size:12px; }
+  .ai .back { color:#0e7490; text-decoration:none; font-size:13px; }
+</style>
+<div class="ai">
+  <div class="card">
+    <a class="back" href="/m1">← Back</a>
+    <h1>AI-led oral intake</h1>
+    <p class="lede">The interviewer asks one section at a time, follows up when something is thin, and reads the process back for your confirmation. Type or use the microphone. Local adaptive policy — no external model or data leaves this machine.</p>
+    <div class="chat" id="chat">
+      {% for m in s.history %}
+      <div class="msg {{ m.role }}">{{ m.text }}</div>
+      {% endfor %}
+    </div>
+    <form method="post" action="/m1/ai/{{ s.id }}/answer" id="f">
+      <label for="text" class="hint">Your answer</label>
+      <textarea id="text" name="text" required placeholder="Type your answer, or use the mic…" autofocus></textarea>
+      <div class="row">
+        <button type="button" class="ghost" id="mic">🎙 Speak answer</button>
+        <button type="submit">Send →</button>
+        <span class="hint" id="micHint">Voice uses your browser; typing works everywhere.</span>
+      </div>
+    </form>
+    <form method="post" action="/m1/ai/{{ s.id }}/restart" style="margin-top:10px">
+      <button type="button" class="ghost" onclick="if(confirm('Restart this intake?'))this.form.submit()">Restart intake</button>
+    </form>
+  </div>
+</div>
+<script>
+(function(){
+  const btn=document.getElementById('mic'), area=document.getElementById('text'), hint=document.getElementById('micHint');
+  const chat=document.getElementById('chat'); chat.scrollTop=chat.scrollHeight;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){btn.disabled=true;btn.textContent='🎙 Voice not supported';hint.textContent='Use Chrome or Edge for voice input, or type.';return;}
+  const rec=new SR();rec.lang='en-CA';rec.interimResults=true;rec.continuous=false;
+  let base='',finalText='';
+  btn.addEventListener('click',()=>{ if(rec._on){rec.stop();return;} base=(area.value||'').trim(); base=base?base+' ':''; finalText=''; rec._on=true; btn.textContent='⏹ Stop'; try{rec.start();}catch(e){rec._on=false;btn.textContent='🎙 Speak answer';} });
+  rec.onresult=(e)=>{ let interim=''; for(let i=e.resultIndex;i<e.results.length;i++){ const t=e.results[i][0].transcript; if(e.results[i].isFinal) finalText+=t; else interim+=t; } area.value=(base+finalText+interim).trim(); };
+  rec.onend=()=>{rec._on=false;btn.textContent='🎙 Speak answer';area.focus();};
+  rec.onerror=()=>{rec._on=false;btn.textContent='🎙 Speak answer';hint.textContent='Voice error — type instead.';};
+})();
+</script>
+{% endblock %}
