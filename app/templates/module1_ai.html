@@ -21,7 +21,7 @@
   <div class="card">
     <a class="back" href="/m1">← Back</a>
     <h1>AI-led oral intake</h1>
-    <p class="lede">The interviewer asks one section at a time, follows up when something is thin, and reads the process back for your confirmation. Type or use the microphone. Local adaptive policy — no external model or data leaves this machine.</p>
+    <p class="lede">The interviewer asks one section at a time, follows up when something is thin, and reads the process back for your confirmation. Type or use the microphone. Local adaptive policy; if you <a href="/m1/llm" style="color:#0e7490">connect an LLM</a>, it phrases the next question and the description is sent to your chosen provider.</p>
     <div class="chat" id="chat">
       {% for m in s.history %}
       <div class="msg {{ m.role }}">{{ m.text }}</div>

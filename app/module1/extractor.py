@@ -298,9 +298,20 @@ def guided_model(title: str, trigger: str, steps_text: str, decisions_text: str 
 
     steps = []
     decision_lines = [x.lower().rstrip(".") for x in lines(decisions_text)]
+
+    def _decision_link(low: str, d: str) -> bool:
+        if not d:
+            return False
+        if low == d or low in d or d in low:
+            return True
+        stop = {"the", "a", "an", "it", "is", "are", "to", "for", "of", "and", "then", "if", "when", "this", "that"}
+        lw = [w for w in re.findall(r"[a-z0-9]+", low) if w not in stop]
+        dw = [w for w in re.findall(r"[a-z0-9]+", d) if w not in stop]
+        return len(lw) >= 2 and all(w in dw for w in lw[:3])
+
     for text in lines(steps_text):
         low = text.lower().rstrip(".")
-        matched = any(low == d or low in d or d in low for d in decision_lines if d)
+        matched = any(_decision_link(low, d) for d in decision_lines)
         steps.append({
             "id": "st-" + uuid.uuid4().hex[:6],
             "text": _wrap_label(text, 140),

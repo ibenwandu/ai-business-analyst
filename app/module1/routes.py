@@ -5,8 +5,9 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from pathlib import Path
+from urllib.parse import quote
 
-from app.module1 import extractor, graph, interview, interview_store, store
+from app.module1 import extractor, graph, interview, interview_store, llm, store
 
 ROOT = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
@@ -21,9 +22,30 @@ def home(request: Request):
 
 @router.post("")
 def create(title: str = Form(""), description: str = Form(...)):
-    model = extractor.extract_process(description, title)
+    model = llm.extract_process_llm(description, title) if llm.status()["configured"] else extractor.extract_process(description, title)
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
+
+
+@router.get("/llm", response_class=HTMLResponse)
+def llm_settings(request: Request):
+    return templates.TemplateResponse(request, "module1_llm.html", {
+        "status": llm.status(), "error": request.query_params.get("error") or "", "saved": request.query_params.get("saved") or ""})
+
+
+@router.post("/llm")
+def llm_save(provider: str = Form(""), model: str = Form(""), api_key: str = Form("")):
+    try:
+        llm.save_config(provider, model, api_key)
+    except llm.LLMError as exc:
+        return RedirectResponse("/m1/llm?error=" + quote(str(exc)[:120]), status_code=303)
+    return RedirectResponse("/m1/llm?saved=1", status_code=303)
+
+
+@router.post("/llm/clear")
+def llm_clear():
+    llm.clear_config()
+    return RedirectResponse("/m1/llm", status_code=303)
 
 
 @router.get("/guided", response_class=HTMLResponse)
@@ -66,6 +88,8 @@ def ai_answer(iid: str, text: str = Form(...)):
     if not s:
         return RedirectResponse("/m1/ai", status_code=303)
     s = interview.respond(s, text)
+    if not s.get("done") and s.get("history") and s["history"][-1].get("role") == "assistant" and llm.status()["configured"]:
+        s["history"][-1]["text"] = llm.interviewer_message(s, s["history"][-1]["text"])
     if s.get("done") and s.get("model"):
         session = store.create(s["answers"].get("title") or s["model"].get("title", "Process"), s["model"])
         interview_store.save(s)
