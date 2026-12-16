@@ -6,6 +6,7 @@ from pathlib import Path
 os.environ.setdefault("AIBA_STATE_DIR", tempfile.mkdtemp())
 
 from fastapi.testclient import TestClient
+from helpers import make_client
 
 from app.main import app
 
@@ -28,7 +29,7 @@ def test_two_packs_and_two_processes():
 
 
 def test_home_health_and_both_processes():
-    client = TestClient(app)
+    client = make_client()
     assert client.get("/health").json()["ok"] is True
     home = client.get("/")
     assert home.status_code == 200
@@ -62,7 +63,7 @@ def test_review_pack_has_no_sme_names():
 
 
 def test_owner_can_decide_and_sign():
-    client = TestClient(app)
+    client = make_client()
     r = client.post("/process/service-request/decision/d1", data={"choice": "Yes — urgent jobs jump the queue with supervisor approval"}, follow_redirects=False)
     assert r.status_code == 303
     r = client.post("/process/service-request/sign", data={"name": "Test Owner"}, follow_redirects=False)
@@ -76,7 +77,7 @@ def test_owner_can_decide_and_sign():
 
 
 def test_live_interview_and_exports():
-    client = TestClient(app)
+    client = make_client()
     page = client.get("/process/service-request/interview/sme-intake?q=0")
     assert page.status_code == 200
     assert b"Question 1 of" in page.content
@@ -93,7 +94,7 @@ def test_live_interview_and_exports():
 
 
 def test_new_process_goes_from_setup_to_claims():
-    client = TestClient(app)
+    client = make_client()
     r = client.post("/new", data={
         "title": "Supplier onboarding",
         "industry_pack": "service-operations",
@@ -142,7 +143,7 @@ def test_generated_process_creates_claims_and_open_points():
 
 
 def test_review_feedback_is_saved():
-    client = TestClient(app)
+    client = make_client()
     r = client.post("/process/service-request/review/op1", data={"feedback": "Please confirm the urgent rule."}, follow_redirects=False)
     assert r.status_code == 303
     page = client.get("/process/service-request/review")
@@ -151,7 +152,7 @@ def test_review_feedback_is_saved():
 
 
 def test_new_process_artefact_contains_claims():
-    client = TestClient(app)
+    client = make_client()
     r = client.post("/new", data={
         "title": "Warehouse intake",
         "industry_pack": "service-operations",

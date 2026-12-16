@@ -20,7 +20,9 @@
 <section class="card">
   <h2>Sign the baseline</h2>
   {% if p.status == 'signed' %}
-  <div class="note success">Signed by {{ p.signature.name }} on {{ p.signature.signed_at }}. Version 1.0 is frozen.</div>
+  <div class="note success">Signed by {{ p.signature.name }} on {{ p.signature.signed_at }}. Version 1.0 is frozen.
+    {% if p.signature.sha256 %}<br><span class="muted">Fingerprint (SHA-256): <code>{{ p.signature.sha256 }}</code>
+    {% if sig_intact is sameas false %}&mdash; <strong>this record has changed since it was signed.</strong>{% elif sig_intact %}&mdash; matches the signed record.{% endif %}</span>{% endif %}</div>
   {% else %}
   {% if p.decisions|selectattr('status','eq','open')|list|length > 0 %}<div class="note">Resolve every owner decision before signing. Open decisions: {{ p.decisions|selectattr('status','eq','open')|list|length }}.</div>{% else %}<p class="muted">Signing freezes version 1.0. Later changes create a new version; they do not edit this one.</p>
   <form method="post" action="/process/{{ p.id }}/sign" class="inline-form">

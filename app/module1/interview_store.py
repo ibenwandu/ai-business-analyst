@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from app.fsutil import write_private
 from app.module1 import interview, store as session_store
 
 STATE_FILE = session_store.STATE_DIR / "module1_interviews.json"
@@ -25,10 +26,7 @@ def _load() -> dict[str, Any]:
 
 def _save(data: dict[str, Any]) -> None:
     try:
-        STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(tmp, STATE_FILE)
+        write_private(STATE_FILE, json.dumps(data, indent=2))
     except OSError:
         pass
 

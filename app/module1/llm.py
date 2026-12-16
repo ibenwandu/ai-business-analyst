@@ -19,6 +19,7 @@ from typing import Any
 
 import httpx
 
+from app.fsutil import write_private
 from app.module1 import store
 
 PROVIDERS: dict[str, dict[str, Any]] = {
@@ -95,18 +96,7 @@ def save_config(provider: str, model: str, api_key: str) -> dict[str, Any]:
             raise LLMError("API key is required for this provider.")
     data = {"provider": provider, "model": model, "api_key": key}
     try:
-        _CONFIG_FILE.parent.mkdir(parents=True, exist_ok=True)
-        tmp = _CONFIG_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(data), encoding="utf-8")
-        try:
-            os.chmod(tmp, 0o600)
-        except OSError:
-            pass
-        os.replace(tmp, _CONFIG_FILE)
-        try:
-            os.chmod(_CONFIG_FILE, 0o600)
-        except OSError:
-            pass
+        write_private(_CONFIG_FILE, json.dumps(data))
     except OSError as exc:
         raise LLMError("Could not save LLM settings.") from exc
     return status()

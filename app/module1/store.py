@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.fsutil import write_private
+
 STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
 STATE_FILE = STATE_DIR / "module1.json"
 LOCK = threading.RLock()
@@ -37,10 +39,7 @@ def load() -> dict[str, Any]:
 
 def save(state: dict[str, Any]) -> None:
     try:
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        os.replace(tmp, STATE_FILE)
+        write_private(STATE_FILE, json.dumps(state, indent=2))
     except OSError:
         pass
 
