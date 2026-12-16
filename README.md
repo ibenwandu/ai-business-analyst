@@ -88,4 +88,4 @@ A process is done when scope, separate interviews, coverage, traceability, diffe
 
 ## Status
 
-Prototype. 35 tests pass; see docs/RED-TEAM.md for the red-team findings and local-only limits. Three independent AI-tester usability sessions run (2 completed end-to-end; human participant test still open). No client data, no external sends. Apache-2.0.
+Prototype. 46 tests pass, 1 skipped on Windows (47 pass on Linux/CI); see docs/RED-TEAM.md for the security scope and local-only limits. Three independent AI-tester usability sessions run (2 completed end-to-end; human participant test still open). No client data, no external sends. Apache-2.0.
