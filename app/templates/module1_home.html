@@ -10,8 +10,18 @@
     <form method="post" action="/m1">
       <label class="field" for="title">Process name <span class="opt">(optional)</span></label>
       <input id="title" name="title" type="text" placeholder="e.g. Invoice approval">
+      <label class="field" for="label_a">Who is describing it? <span class="opt">(optional label, e.g. Ops)</span></label>
+      <input id="label_a" name="label_a" type="text" placeholder="Account A">
       <label class="field" for="description">How does the process work?</label>
       <textarea id="description" name="description" required rows="8" placeholder="When an invoice arrives, the AP clerk checks it against the purchase order. If the amounts match, the manager approves it. If anything is missing, it goes back to the vendor…"></textarea>
+      <details class="second-account" style="margin:10px 0 4px">
+        <summary><strong>Add a second account</strong> <span class="opt">(optional — surfaces disagreements and missing exception paths)</span></summary>
+        <p class="hint" style="margin:8px 0 10px">Paste how someone else describes the same process. The two accounts are compared step by step; conflicts are shown side by side and are never averaged. Steps with no exception path are flagged as gaps.</p>
+        <label class="field" for="label_b">Second account label</label>
+        <input id="label_b" name="label_b" type="text" placeholder="Account B (e.g. Finance)">
+        <label class="field" for="description_b">How does the second account describe the process?</label>
+        <textarea id="description_b" name="description_b" rows="7" placeholder="Finance schedules payment before the manager approves the invoice…"></textarea>
+      </details>
       <div class="row">
         <button type="submit" class="btn">Build workflow</button>
         <button type="button" class="mic" id="mic">Speak instead</button>

@@ -30,6 +30,7 @@ If a second industry needs a code change, the architecture has failed.
 
 Module 1 is the user/team-led slice of the product: describe a process in text or browser speech, get a step-wise outline and a graphical workflow, correct it in plain language, and export the current version.
 
+- `/m1` — optional **second account**: compare two descriptions, show order/owner/decision conflicts with sources and gap-marked missing exception paths; nothing is auto-merged
 - `/m1/ai` — AI-led adaptive oral intake (local adaptive policy; browser speech; optional LLM phrasing)
 - `/m1/llm` — connect an LLM from a closed allow-list (OpenAI, Anthropic, Google, Mistral, Groq, local Ollama)
 - `/m1/guided` — guided questionnaire
@@ -88,4 +89,4 @@ A process is done when scope, separate interviews, coverage, traceability, diffe
 
 ## Status
 
-Prototype. 46 tests pass, 1 skipped on Windows (47 pass on Linux/CI); see docs/RED-TEAM.md for the security scope and local-only limits. Three independent AI-tester usability sessions run (2 completed end-to-end; human participant test still open). No client data, no external sends. Apache-2.0.
+Prototype. 51 tests pass, 1 skipped on Windows (52 on Linux/CI); see docs/RED-TEAM.md for the security scope and local-only limits. Three independent AI-tester usability sessions run (2 completed end-to-end; human participant test still open). No client data, no external sends. Apache-2.0.

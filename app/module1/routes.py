@@ -8,7 +8,7 @@ from functools import wraps
 from pathlib import Path
 from urllib.parse import quote
 
-from app.module1 import extractor, graph, interview, interview_store, llm, store
+from app.module1 import extractor, graph, interview, interview_store, llm, reconcile, store
 
 ROOT = Path(__file__).resolve().parent.parent
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
@@ -31,9 +31,15 @@ def home(request: Request):
 
 @router.post("")
 @serialized
-def create(title: str = Form(""), description: str = Form(...)):
-    title, description = title[:120], description[:20000]
+def create(title: str = Form(""), description: str = Form(...), description_b: str = Form(""),
+           label_a: str = Form(""), label_b: str = Form("")):
+    title, description, description_b = title[:120], description[:20000], description_b[:20000]
+    label_a, label_b = label_a[:40], label_b[:40]
     model = llm.extract_process_llm(description, title) if llm.status()["configured"] else extractor.extract_process(description, title)
+    if description_b.strip():
+        model = reconcile.compare_models(model, description_b, label_a or "Account A", label_b or "Account B", title=title)
+    else:
+        model = reconcile.annotate_single(model, label_a or "Your account")
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
 
@@ -76,6 +82,7 @@ def guided_create(
     systems: str = Form(""),
 ):
     model = extractor.guided_model(title[:120], trigger[:2000], steps[:6000], decisions[:4000], exceptions[:4000], roles[:2000], systems[:2000])
+    model = reconcile.annotate_single(model, "Your account")
     session = store.create(title or model["title"], model)
     return RedirectResponse(f"/m1/{session['id']}", status_code=303)
 
@@ -112,6 +119,7 @@ def ai_answer(iid: str, text: str = Form(...)):
     if not s.get("done") and s.get("history") and s["history"][-1].get("role") == "assistant" and llm.status()["configured"]:
         s["history"][-1]["text"] = llm.interviewer_message(s, s["history"][-1]["text"])
     if s.get("done") and s.get("model"):
+        s["model"] = reconcile.annotate_single(s["model"], "Your account")
         session = store.create(s["answers"].get("title") or s["model"].get("title", "Process"), s["model"])
         interview_store.save(s)
         return RedirectResponse(f"/m1/{session['id']}", status_code=303)
@@ -163,6 +171,8 @@ def edit_step(sid: str, step_id: str, text: str = Form(...)):
     step["system"] = extractor._system(step["text"])
     model["roles"] = sorted({s["actor"] for s in model["steps"] if s["actor"]})
     model["systems"] = sorted({s["system"] for s in model["steps"] if s["system"]})
+    if model.get("conflicts") or model.get("gaps"):
+        model["review_stale"] = True
     store.add_version(sid, model, "Edited one step individually.", text.strip(), "Updated that step.")
     return RedirectResponse(f"/m1/{sid}", status_code=303)
 
@@ -177,6 +187,8 @@ def correct(sid: str, text: str = Form(...)):
     current = next(x for x in session["versions"] if int(x["version"]) == int(session["current_version"]))["model"]
     model, message, ok = extractor.apply_correction(current, text)
     if ok:
+        if model.get("conflicts") or model.get("gaps"):
+            model["review_stale"] = True
         store.add_version(sid, model, message, text.strip(), message)
     else:
         # Keep the failed request visible without creating a version.
