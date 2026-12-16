@@ -12,7 +12,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]" pip-audit
+      - run: pip install -r requirements.lock pytest pip-audit
       - run: python -m pytest -q
       - name: Known-vulnerability scan of dependencies
-        run: pip-audit
+        run: pip-audit -r requirements.lock --no-deps --disable-pip
