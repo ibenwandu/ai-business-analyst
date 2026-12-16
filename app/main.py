@@ -5,15 +5,20 @@ No client data; fixtures only.
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 import json
 import os
 import re
+import secrets
 import uuid
+from datetime import date
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
 from app.extract import extract_claims
+from app.fsutil import write_private
 from app.module1.routes import router as module1_router
 
 from fastapi import FastAPI, Form, HTTPException, Request
@@ -30,28 +35,111 @@ STATE_DIR = Path(os.environ.get("AIBA_STATE_DIR", str(Path.home() / ".aiba")))
 STATE_FILE = STATE_DIR / "state.json"
 
 app = FastAPI(title="AI Business Analyst", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "testserver"])
+
+MAX_BODY = 262144
+LOOPBACK = {"127.0.0.1", "::1"}
+# Defaults suit "run it on this computer". For Docker, WSL or a home server you can opt out:
+#   AIBA_ALLOW_REMOTE=1        accept clients that are not on this computer (you accept the risk: there is no login)
+#   AIBA_ALLOWED_HOSTS=a,b     extra Host names the app answers to (e.g. the name you browse to)
+ALLOW_REMOTE = os.environ.get("AIBA_ALLOW_REMOTE") == "1"
+ALLOWED_HOSTS = ["127.0.0.1", "localhost"] + [h.strip() for h in os.environ.get("AIBA_ALLOWED_HOSTS", "").split(",") if h.strip()]
+SESSION_COOKIE = "aiba_session"
+# Random per run unless pinned. A browser gets it on its first page load; a POST without it is refused.
+SESSION_SECRET = os.environ.get("AIBA_SESSION_SECRET") or secrets.token_urlsafe(32)
+UNSAFE = ("POST", "PUT", "PATCH", "DELETE")
+
+
+class BodyLimit:
+    """Refuse request bodies over MAX_BODY by counting bytes as they arrive.
+
+    A Content-Length check alone is bypassed by chunked uploads, which carry no length.
+    """
+
+    def __init__(self, inner, limit: int = MAX_BODY):
+        self.inner, self.limit = inner, limit
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS"):
+            return await self.inner(scope, receive, send)
+        declared = dict(scope["headers"]).get(b"content-length")
+        try:
+            if declared is not None and int(declared) > self.limit:
+                return await self._refuse(send, 413, "request body too large")
+        except ValueError:
+            return await self._refuse(send, 400, "invalid content-length")
+        seen = 0
+        over = False
+        started = False
+
+        async def counted():
+            nonlocal seen, over
+            msg = await receive()
+            if msg["type"] == "http.request":
+                seen += len(msg.get("body", b""))
+                if seen > self.limit:
+                    over = True
+                    return {"type": "http.disconnect"}
+            return msg
+
+        async def watch(msg):
+            nonlocal started
+            if over:
+                # The app saw a dropped connection and answered with its own error. Say what happened.
+                if msg["type"] == "http.response.start" and not started:
+                    started = True
+                    await self._refuse(send, 413, "request body too large")
+                return
+            if msg["type"] == "http.response.start":
+                started = True
+            await send(msg)
+
+        try:
+            await self.inner(scope, counted, watch)
+        except Exception:
+            if not over:
+                raise
+        if over and not started:
+            await self._refuse(send, 413, "request body too large")
+
+    @staticmethod
+    async def _refuse(send, status: int, message: str):
+        body = json.dumps({"error": message}).encode()
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json"), (b"content-length", str(len(body)).encode())]})
+        await send({"type": "http.response.body", "body": body})
+
 
 @app.middleware("http")
 async def security_guard(request, call_next):
-    """Local-demo hardening: same-origin POSTs, a small body cap, safe headers, no cross-site reads."""
-    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
+    """Local-demo hardening: loopback clients only, a per-run session cookie on every write,
+    an exact same-origin check, safe headers.
+
+    This is not authentication. The trust boundary is still your own computer, but a page on
+    another site, or another local web app on a different port, can no longer change your data.
+    """
+    client = request.client.host if request.client else ""
+    if not ALLOW_REMOTE and client not in LOOPBACK:
+        return JSONResponse({"error": "this app only answers requests from the same computer"}, status_code=403)
+    has_session = hmac.compare_digest(request.cookies.get(SESSION_COOKIE, ""), SESSION_SECRET)
+    if request.method in UNSAFE:
         origin = (request.headers.get("origin") or "").strip()
-        same_origin = bool(re.match(r"^http://(?:127\.0\.0\.1|localhost)(?::\d+)?$", origin))
-        # Browsers can send "Origin: null" for same-origin form posts when referrer policy is strict.
-        if origin and not same_origin and not (origin == "null" and request.headers.get("sec-fetch-site") == "same-origin"):
+        own = "http://" + (request.headers.get("host") or "")
+        if origin and origin != own and not (origin == "null" and request.headers.get("sec-fetch-site") == "same-origin"):
             return JSONResponse({"error": "cross-origin request refused"}, status_code=403)
-        try:
-            if int(request.headers.get("content-length") or 0) > 262144:
-                return JSONResponse({"error": "request body too large"}, status_code=413)
-        except ValueError:
-            return JSONResponse({"error": "invalid content-length"}, status_code=400)
+        if not has_session:
+            return JSONResponse({"error": "session missing or expired: reload the page and try again"}, status_code=403)
     response = await call_next(request)
+    if not has_session and request.method == "GET":
+        response.set_cookie(SESSION_COOKIE, SESSION_SECRET, httponly=True, samesite="strict", path="/")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "same-origin")
     response.headers.setdefault("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
     return response
+
+
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=ALLOWED_HOSTS)
+app.add_middleware(BodyLimit)
 
 app.include_router(module1_router)
 app.mount("/static", StaticFiles(directory=ROOT / "app" / "static"), name="static")
@@ -111,10 +199,7 @@ def save_state(state: dict) -> None:
     global _CURRENT
     _CURRENT = state
     try:
-        STATE_DIR.mkdir(parents=True, exist_ok=True)
-        tmp = STATE_FILE.with_suffix(".tmp")
-        tmp.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        os.replace(tmp, STATE_FILE)
+        write_private(STATE_FILE, json.dumps(state, indent=2))
     except OSError:
         # The demo still works in memory when the host denies a write.
         pass
@@ -122,6 +207,23 @@ def save_state(state: dict) -> None:
 
 def state() -> dict:
     return load_state()
+
+
+def today() -> str:
+    return date.today().isoformat()
+
+
+def artefact_digest(p: dict) -> str:
+    """SHA-256 of the signed process record, so a later change to it can be seen."""
+    canonical = json.dumps(p["artefact"]["process_json"], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def signature_intact(p: dict) -> bool | None:
+    sig = p.get("signature")
+    if not sig or not sig.get("sha256"):
+        return None
+    return hmac.compare_digest(sig["sha256"], artefact_digest(p))
 
 
 def process_or_404(pid: str) -> dict:
@@ -315,7 +417,8 @@ def interview(request: Request, pid: str, sid: str, q: int = 0):
 @app.post("/process/{pid}/interview/{sid}")
 def save_answer(pid: str, sid: str, q: int = Form(...), answer: str = Form(""), skip: str = Form("")):
     s = state()
-    p = s["processes"][pid]
+    p = process_or_404(pid)
+    answer = answer[:20000]
     items = [qa for qa in p["interviews"] if qa["sme_id"] == sid]
     if q < 0 or q >= len(items):
         return RedirectResponse(f"/process/{pid}/interviews", status_code=303)
@@ -324,7 +427,7 @@ def save_answer(pid: str, sid: str, q: int = Form(...), answer: str = Form(""), 
         items[q]["status"] = "answered"
     sme = next((x for x in p["smes"] if x["id"] == sid), None)
     if sme:
-        sme["last_seen"] = "2026-12-01"
+        sme["last_seen"] = today()
         answered = sum(1 for qa in items if qa.get("answer", "").strip() and qa.get("status") != "skipped")
         sme["coverage"] = round(100 * answered / len(items))
         if answered == len(items):
@@ -338,12 +441,12 @@ def save_answer(pid: str, sid: str, q: int = Form(...), answer: str = Form(""), 
 @app.post("/process/{pid}/interview/{sid}/confirm")
 def confirm_interview(pid: str, sid: str):
     s = state()
-    p = s["processes"][pid]
+    p = process_or_404(pid)
     sme = next((x for x in p["smes"] if x["id"] == sid), None)
     if sme:
         sme["readback"] = "Confirmed"
         sme["coverage"] = max(sme.get("coverage", 0), 90)
-        sme["last_seen"] = "2026-12-01"
+        sme["last_seen"] = today()
     if p.get("generated"):
         generate_claims(p)
         refresh_artefact(p)
@@ -375,7 +478,10 @@ def review(request: Request, pid: str):
 @app.post("/process/{pid}/review/{item_id}")
 def save_review_feedback(pid: str, item_id: str, feedback: str = Form("")):
     s = state()
-    p = s["processes"][pid]
+    p = process_or_404(pid)
+    if not any(o["id"] == item_id for o in p.get("open_points", [])):
+        raise HTTPException(status_code=404, detail="open point not found")
+    feedback = feedback[:4000]
     p.setdefault("review_feedback", {})[item_id] = feedback.strip()
     save_state(s)
     return RedirectResponse(f"/process/{pid}/review", status_code=303)
@@ -385,15 +491,20 @@ def save_review_feedback(pid: str, item_id: str, feedback: str = Form("")):
 def owner(request: Request, pid: str, error: str = ""):
     p = process_or_404(pid)
     pack = load_pack(p)
-    return templates.TemplateResponse(request, "owner.html", {"p": p, "pack": pack, "error": error})
+    return templates.TemplateResponse(request, "owner.html", {"p": p, "pack": pack, "error": error,
+                                                               "sig_intact": signature_intact(p)})
 
 
 @app.post("/process/{pid}/decision/{did}")
 def decide(pid: str, did: str, choice: str = Form(...)):
     s = state()
-    p = s["processes"][pid]
+    p = process_or_404(pid)
+    if p.get("status") == "signed":
+        raise HTTPException(status_code=409, detail="signed records are frozen")
     for d in p["decisions"]:
         if d["id"] == did:
+            if choice not in d.get("options", []):
+                raise HTTPException(status_code=400, detail="choice is not one of the options")
             d["decision"] = choice
             d["status"] = "decided"
             for o in p.get("open_points", []):
@@ -408,7 +519,10 @@ def decide(pid: str, did: str, choice: str = Form(...)):
 @app.post("/process/{pid}/sign")
 def sign(pid: str, name: str = Form(...)):
     s = state()
-    p = s["processes"][pid]
+    p = process_or_404(pid)
+    name = name[:120]
+    if p.get("status") == "signed":
+        raise HTTPException(status_code=409, detail="already signed")
     if any(d["status"] == "open" for d in p["decisions"]):
         return RedirectResponse(f"/process/{pid}/owner?error=Resolve+all+owner+decisions+before+signing", status_code=303)
     p["status"] = "signed"
@@ -417,7 +531,8 @@ def sign(pid: str, name: str = Form(...)):
     refresh_artefact(p)
     p["artefact"]["process_json"]["status"] = "signed"
     p["artefact"]["process_json"]["version"] = "1.0"
-    p["signature"] = {"name": name.strip() or p["owner"]["name"], "signed_at": "2026-12-01"}
+    p["signature"] = {"name": name.strip() or p["owner"]["name"], "signed_at": today(),
+                      "sha256": artefact_digest(p)}
     save_state(s)
     return RedirectResponse(f"/process/{pid}/artefact", status_code=303)
 
@@ -443,6 +558,8 @@ def export_sop(pid: str):
         lines.append("- " + e["name"] + ": " + e["handling"])
     if p.get("signature"):
         lines += ["", "SIGNED: " + p["signature"]["name"] + " on " + p["signature"]["signed_at"]]
+        if p["signature"].get("sha256"):
+            lines += ["FINGERPRINT (SHA-256 of process.json): " + p["signature"]["sha256"]]
     return Response("\n".join(lines), media_type="text/plain", headers={"Content-Disposition": f'attachment; filename="{pid}-sop-v{a["version"]}.txt"'})
 
 

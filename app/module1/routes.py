@@ -81,6 +81,12 @@ def guided_create(
 
 
 @router.get("/ai")
+def ai_start_page():
+    # A GET must not create anything: a web page could otherwise trigger it with an image tag.
+    return RedirectResponse("/m1", status_code=303)
+
+
+@router.post("/ai")
 @serialized
 def ai_start():
     s = interview_store.create()

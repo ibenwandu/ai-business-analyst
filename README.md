@@ -45,11 +45,11 @@ See [docs/MODULE-1.md](docs/MODULE-1.md). The deterministic extractor and the AI
 
 This is a **single-user localhost demo**, not a hosted service. Keep it on `127.0.0.1`; do not expose it to a network or run it as a shared/public app.
 
-- **No authentication.** State is global to the local user; the trust boundary is your machine.
-- **LLM keys** stay local (`<AIBA_STATE_DIR>/llm.json`, best-effort 0600) or in env vars; no keyring/DPAPI. Use env vars or a restricted account if that matters.
+- **No login.** The app only answers requests from this computer, and every change needs a per-run session cookie plus a same-origin check. Anything running as you on your computer can still use it.
+- **LLM keys:** prefer the `AIBA_LLM_*` environment variables. A saved key (`<AIBA_STATE_DIR>/llm.json`) is owner-only on macOS/Linux; Windows does not enforce it.
 - **LLM output is untrusted** input: validated, capped and escaped, but prompt injection can still mislabel a process — review the readback.
 - **Human usability test is still open.** Three independent AI-tester sessions were run (2 completed end-to-end); the human protocol is in `docs/USABILITY-MODULE-1.md`.
-- Full red-team report and residual risks: [docs/RED-TEAM.md](docs/RED-TEAM.md). LLM adapters: [docs/LLM-ADAPTERS.md](docs/LLM-ADAPTERS.md).
+- Security scope, fixes and known limits: [docs/RED-TEAM.md](docs/RED-TEAM.md), [docs/SECURITY-CHANGELOG.md](docs/SECURITY-CHANGELOG.md). LLM adapters: [docs/LLM-ADAPTERS.md](docs/LLM-ADAPTERS.md).
 
 ## Run it locally
 
