@@ -54,9 +54,11 @@ This is a **single-user localhost demo**, not a hosted service. Keep it on `127.
 ## Run it locally
 
     python -m venv .venv
-    .venv\Scripts\activate
-    pip install -e .
+    # Windows: .venv\Scripts\activate     macOS/Linux: source .venv/bin/activate
+    pip install -r requirements.lock
     python -m uvicorn app.main:app --reload --port 8900
+
+Python 3.11 or newer. `requirements.lock` is the tested set of dependency versions. To run the tests, also `pip install pytest` and run `python -m pytest`. Do not use `pip install -e .`: the repository is not packaged.
 
 To keep the demo state inside a particular directory:
 
