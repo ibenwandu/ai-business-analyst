@@ -305,3 +305,21 @@ details.edit .btn,details.edit button{padding:6px 11px;font-size:12.5px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 @media print{.side,.footer,.tabs,.actions,.head-actions{display:none}.app{display:block}.content{padding:0}body{background:#fff}.card{box-shadow:none}}
+
+
+/* Review signals — conflicts and gaps (Module 1) */
+.review-signals{border:1px solid #f1d9ae;background:#fffdf8}
+.rs-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.rs-head .eyebrow{margin-bottom:2px}
+.source-chips{display:flex;gap:6px;flex-wrap:wrap}
+.source-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#eef2f8;color:#33415c;white-space:nowrap}
+.rs-summary{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0 4px;font-size:13px}
+.rs-stat b{font-size:15px;margin-right:2px}
+.rs-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.rs-item{border:1px solid #e3e6ee;border-radius:12px;padding:11px 13px;background:#fff}
+.rs-item.conflict{border-left:4px solid #d97706}
+.rs-item.gap{border-left:4px solid #8b5fd6}
+.rs-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rs-detail{margin:5px 0 6px;font-size:13.5px}
+.source-line{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-top:4px;line-height:1.45}
+.source-line>span:last-child{flex:1}

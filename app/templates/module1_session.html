@@ -15,6 +15,48 @@
   </div>
 </div>
 {% if not latest %}<div class="ro">You are viewing an older version. <a href="/m1/{{ s.id }}">Return to current</a> to make corrections.</div>{% endif %}
+
+{% set accounts = model.get('accounts', []) %}
+{% set conflicts = model.get('conflicts', []) %}
+{% set gaps = model.get('gaps', []) %}
+{% if accounts %}
+<section class="card wide review-signals" id="review-signals">
+  <div class="rs-head">
+    <div><span class="eyebrow">Review signals</span><h2 class="card-title">Conflicts &amp; gaps</h2></div>
+    <div class="source-chips">{% for a in accounts %}<span class="source-chip">{{ a.label }}</span>{% endfor %}</div>
+  </div>
+  {% if model.get('review_stale') %}<div class="notice" style="margin:8px 0">These signals reflect the accounts before your latest edit. Start a new comparison to refresh the record.</div>{% endif %}
+  <div class="rs-summary">
+    <span class="rs-stat"><b>{{ conflicts|length }}</b> conflict{{ '' if conflicts|length == 1 else 's' }}</span>
+    <span class="rs-stat"><b>{{ gaps|length }}</b> gap{{ '' if gaps|length == 1 else 's' }}</span>
+    {% if conflicts|length == 0 %}<span class="muted">No disagreement detected between the accounts.</span>{% endif %}
+  </div>
+  {% if conflicts %}
+  <div class="rs-list">
+    {% for c in conflicts %}
+    <article class="rs-item conflict">
+      <div class="rs-top"><span class="badge amber">{{ c.title }}</span></div>
+      <p class="rs-detail">{{ c.detail }}</p>
+      {% for e in c.evidence %}<div class="source-line"><span class="source-chip">{{ e.source }}</span><span>{{ e.text }}</span>{% if e.actor %}<span class="muted"> · {{ e.actor }}</span>{% endif %}</div>{% endfor %}
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if gaps %}
+  <div class="rs-list">
+    {% for g in gaps %}
+    <article class="rs-item gap">
+      <div class="rs-top"><span class="badge">{{ g.title }}</span></div>
+      <p class="rs-detail">{{ g.detail }}</p>
+      {% for e in g.evidence %}<div class="source-line"><span class="source-chip">{{ e.source }}</span><span>{{ e.text }}</span></div>{% endfor %}
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% if not conflicts and not gaps %}<p class="muted" style="margin:8px 0 0">No conflicts or missing exception paths found in this pass.</p>{% endif %}
+  <p class="hint" style="margin-top:10px">Conflicts are shown with their sources — nothing is averaged or auto-resolved. Edit a step or add an exception to resolve one; then start a new comparison for a fresh record.</p>
+</section>
+{% endif %}
 <div class="m-grid">
   <section class="card wide">
     <h2 class="card-title">Workflow</h2>
